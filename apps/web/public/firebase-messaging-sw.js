@@ -20,10 +20,7 @@ try {
 // Config parameters passed via URL query or fallback to default project config
 const urlParams = new URLSearchParams(location.search);
 
-let activeApiKey = urlParams.get('apiKey');
-if (!activeApiKey || activeApiKey.includes('BSwAIe-') || activeApiKey === 'AIzaSyBSwAIe-ivFoFVWHk2JDsRbL-l_UydAtOE') {
-  activeApiKey = 'AIzaSyBSwAle-ivFoFVWHk2JDsRbL-l_UydAtOE';
-}
+const activeApiKey = urlParams.get('apiKey') || '';
 
 const firebaseConfig = {
   apiKey: activeApiKey,

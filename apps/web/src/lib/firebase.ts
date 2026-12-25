@@ -2,12 +2,7 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getMessaging, getToken, isSupported, onMessage, type Messaging } from 'firebase/messaging';
 import api from './api';
 
-const VALID_API_KEY = 'AIzaSyBSwAle-ivFoFVWHk2JDsRbL-l_UydAtOE';
-
-let configuredApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || VALID_API_KEY;
-if (configuredApiKey.includes('BSwAIe-') || configuredApiKey === 'AIzaSyBSwAIe-ivFoFVWHk2JDsRbL-l_UydAtOE') {
-  configuredApiKey = VALID_API_KEY;
-}
+const configuredApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || '';
 
 const firebaseConfig = {
   apiKey: configuredApiKey,
@@ -18,7 +13,7 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || '1:436377211293:web:fd78167823784a6ebbdf74',
 };
 
-const DEFAULT_VAPID_KEY = 'BHpp2oTt24GapvYQsSzcFBiVRwM9l7Gemb3A1S3YHESvgK9zg1zJKoohUnnokrJZjoYD0EpRioDxGx73RXEeGpM';
+const DEFAULT_VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY || '';
 
 let app: FirebaseApp | null = null;
 let messagingInstance: Messaging | null = null;
