@@ -56,40 +56,43 @@ export default function GigsFeedPage() {
         ) : gigs.length === 0 ? (
           <div className="text-zinc-500 italic">No available gigs found right now. Check back later!</div>
         ) : (
-          gigs.map((gig) => (
-            <div key={gig._id} className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all hover:border-zinc-700">
-              <div className="space-y-4 flex-1">
-                <div>
-                  <h2 className="text-xl font-bold text-white">{gig.title}</h2>
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-400 mt-2">
-                    <span className="flex items-center"><MapPin size={16} className="mr-1 text-zinc-500" /> {gig.restaurant?.restaurantName || 'Unknown'} ({gig.restaurant?.location || 'Unknown'})</span>
-                    <span className="flex items-center"><Calendar size={16} className="mr-1 text-zinc-500" /> {new Date(gig.date).toLocaleDateString()}</span>
-                    <span className="flex items-center"><Clock size={16} className="mr-1 text-zinc-500" /> {gig.time} ({gig.duration})</span>
-                    <span className="flex items-center text-green-400"><DollarSign size={16} className="mr-1" /> {gig.budget}</span>
+          gigs.map((gig) => {
+            const gigIdentifier = gig._id || gig.id;
+            return (
+              <div key={gigIdentifier} className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all hover:border-zinc-700">
+                <div className="space-y-4 flex-1">
+                  <div>
+                    <h2 className="text-xl font-bold text-white">{gig.title}</h2>
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-zinc-400 mt-2">
+                      <span className="flex items-center"><MapPin size={16} className="mr-1 text-zinc-500" /> {gig.restaurant?.restaurantName || gig.restaurant?.restaurant_name || 'Unknown'} ({gig.restaurant?.location || gig.restaurant?.address || 'Unknown'})</span>
+                      <span className="flex items-center"><Calendar size={16} className="mr-1 text-zinc-500" /> {new Date(gig.date).toLocaleDateString()}</span>
+                      <span className="flex items-center"><Clock size={16} className="mr-1 text-zinc-500" /> {gig.time} ({gig.duration})</span>
+                      <span className="flex items-center text-green-400"><DollarSign size={16} className="mr-1" /> {gig.budget}</span>
+                    </div>
+                  </div>
+                  <p className="text-zinc-300 text-sm max-w-3xl">
+                    {gig.description}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(gig.requiredSkill || gig.required_skill) && (gig.requiredSkill || gig.required_skill).split(',').map((genre: string, idx: number) => (
+                      <span key={idx} className="px-2 py-1 bg-zinc-800 text-zinc-300 text-xs rounded-md">
+                        {genre.trim()}
+                      </span>
+                    ))}
                   </div>
                 </div>
-                <p className="text-zinc-300 text-sm max-w-3xl">
-                  {gig.description}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {gig.requiredSkill && gig.requiredSkill.split(',').map((genre: string, idx: number) => (
-                    <span key={idx} className="px-2 py-1 bg-zinc-800 text-zinc-300 text-xs rounded-md">
-                      {genre.trim()}
-                    </span>
-                  ))}
+                <div className="flex-shrink-0">
+                  <Button 
+                    onClick={() => handleApply(gigIdentifier)}
+                    disabled={applying === gigIdentifier}
+                    className="w-full md:w-auto bg-cyan-600 hover:bg-cyan-700 text-white"
+                  >
+                    {applying === gigIdentifier ? 'Applying...' : 'Apply for Gig'}
+                  </Button>
                 </div>
               </div>
-              <div className="flex-shrink-0">
-                <Button 
-                  onClick={() => handleApply(gig._id)}
-                  disabled={applying === gig._id}
-                  className="w-full md:w-auto bg-cyan-600 hover:bg-cyan-700 text-white"
-                >
-                  {applying === gig._id ? 'Applying...' : 'Apply for Gig'}
-                </Button>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

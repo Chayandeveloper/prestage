@@ -136,21 +136,21 @@ export default function EventDetailsPage() {
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-zinc-300">
-                  <div className="flex items-start bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800/50">
-                    <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl mr-4 shrink-0">
+                  <div className="flex items-start bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
+                    <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl mr-4 shrink-0">
                       <MapPin size={20} />
                     </div>
                     <div>
-                      <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Venue</p>
-                      <p className="font-medium text-white">{restaurant?.restaurantName || 'Venue TBD'}</p>
+                      <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mb-1">Venue</p>
+                      <p className="font-medium text-white">{restaurant?.restaurantName || restaurant?.restaurant_name || restaurant?.user?.name || 'Venue TBD'}</p>
                     </div>
                   </div>
-                  <div className="flex items-start bg-zinc-900/50 p-4 rounded-2xl border border-zinc-800/50">
-                    <div className="p-2 bg-purple-500/20 text-purple-400 rounded-xl mr-4 shrink-0">
+                  <div className="flex items-start bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
+                    <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl mr-4 shrink-0">
                       <Clock size={20} />
                     </div>
                     <div>
-                      <p className="text-xs text-zinc-500 font-medium uppercase tracking-wider mb-1">Date & Time</p>
+                      <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider mb-1">Date & Time</p>
                       <p className="font-medium text-white">{new Date(event.date).toLocaleDateString()} at {event.time}</p>
                     </div>
                   </div>
@@ -158,7 +158,7 @@ export default function EventDetailsPage() {
 
                 <div className="mt-10 pt-8 border-t border-zinc-800/60">
                   <h3 className="text-xl font-bold text-white mb-4">About this Event</h3>
-                  <div className="text-zinc-400 leading-relaxed space-y-4 text-[15px]">
+                  <div className="text-zinc-300 leading-relaxed space-y-4 text-[15px]">
                     {event.description ? (
                       event.description.split('\n').map((p: string, i: number) => <p key={i}>{p}</p>)
                     ) : (
@@ -174,10 +174,10 @@ export default function EventDetailsPage() {
 
           <div className="space-y-6 sticky top-24 h-fit">
             {event.enableReservation ? (
-              <div className="bg-gradient-to-b from-zinc-900 to-zinc-950 border border-zinc-800/80 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-3xl rounded-full pointer-events-none -mr-10 -mt-10" />
+              <div className="bg-gradient-to-b from-zinc-950 to-black border border-emerald-500/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/15 blur-3xl rounded-full pointer-events-none -mr-10 -mt-10" />
                 <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-3 relative z-10">
-                  <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-xl">
+                  <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
                     <Armchair size={20} />
                   </div>
                   Reserve a Table
@@ -331,7 +331,7 @@ export default function EventDetailsPage() {
 
               <div className="text-center">
                 <p className="text-zinc-400 mb-1">Venue UPI ID</p>
-                <p className="text-xl font-mono text-purple-400 bg-purple-500/10 py-2 px-4 rounded-lg inline-block border border-purple-500/20">
+                <p className="text-xl font-mono text-emerald-400 bg-emerald-950/40 py-2 px-4 rounded-lg inline-block border border-emerald-500/30">
                   {restaurant?.upiId || 'venue@upi'}
                 </p>
                 {restaurant?.accountHolderName && (
@@ -340,8 +340,8 @@ export default function EventDetailsPage() {
               </div>
 
               {restaurant?.paymentInstructions && (
-                <div className="bg-blue-500/10 border border-blue-500/20 p-4 rounded-lg text-blue-200 text-sm flex items-start gap-3">
-                  <Info size={16} className="mt-0.5 shrink-0 text-blue-400" />
+                <div className="bg-emerald-950/20 border border-emerald-500/30 p-4 rounded-lg text-emerald-200 text-sm flex items-start gap-3">
+                  <Info size={16} className="mt-0.5 shrink-0 text-emerald-400" />
                   <p>{restaurant.paymentInstructions}</p>
                 </div>
               )}
@@ -353,7 +353,7 @@ export default function EventDetailsPage() {
                   <label className="block text-sm font-medium text-zinc-400 mb-1">Transaction ID (Optional)</label>
                   <input
                     type="text"
-                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-purple-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-emerald-500 focus:outline-none"
                     value={transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
                     placeholder="e.g. 1234567890"
@@ -375,13 +375,13 @@ export default function EventDetailsPage() {
                         reader.readAsDataURL(file);
                       }
                     }}
-                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-purple-500 focus:outline-none file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700"
+                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-emerald-500 focus:outline-none file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700"
                   />
                   <div className="text-center text-zinc-500 my-2 text-sm">- OR -</div>
                   <label className="block text-sm font-medium text-zinc-400 mb-1">Paste URL</label>
                   <input
                     type="url"
-                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-purple-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-white focus:border-emerald-500 focus:outline-none"
                     value={paymentScreenshot}
                     onChange={(e) => setPaymentScreenshot(e.target.value)}
                     placeholder="https://example.com/screenshot.png"
@@ -404,7 +404,7 @@ export default function EventDetailsPage() {
                 Back
               </Button>
               <Button 
-                className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold shadow-lg shadow-red-950/50 border border-emerald-500/35 hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
                 onClick={handleSubmitReservation}
                 disabled={submitting || !paymentScreenshot}
               >

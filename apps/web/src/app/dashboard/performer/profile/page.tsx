@@ -5,6 +5,7 @@ import { UserCircle, DollarSign, Camera, Link as LinkIcon, Phone, Save, Edit3, M
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 import Link from 'next/link';
+import { StateCitySelector } from '@/components/ui/StateCitySelector';
 
 export default function PerformerProfilePage() {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -14,6 +15,8 @@ export default function PerformerProfilePage() {
     pricing: '',
     bio: '',
     phone: '',
+    city: '',
+    state: '',
     profilePicture: '',
     instagram: '',
     youtube: '',
@@ -43,6 +46,8 @@ export default function PerformerProfilePage() {
             youtube: res.data.socialLinks?.youtube || '',
             website: res.data.socialLinks?.website || '',
             phone: res.data.user?.phone || '',
+            city: res.data.city || res.data.user?.city || '',
+            state: res.data.state || res.data.user?.state || '',
             totalGigs: res.data.totalGigs || 0,
             ticketsSold: res.data.ticketsSold || 0,
             lastPerformed: res.data.lastPerformed || ''
@@ -68,6 +73,8 @@ export default function PerformerProfilePage() {
         bio: profileData.bio,
         profilePicture: profileData.profilePicture,
         phone: profileData.phone,
+        city: profileData.city,
+        state: profileData.state,
         totalGigs: profileData.totalGigs,
         ticketsSold: profileData.ticketsSold,
         lastPerformed: profileData.lastPerformed,
@@ -288,6 +295,16 @@ export default function PerformerProfilePage() {
                       className="w-full rounded-md border border-zinc-700 bg-zinc-800/80 pl-10 pr-3 py-2.5 text-white focus:border-indigo-500 focus:outline-none transition-colors"
                     />
                   </div>
+                </div>
+
+                <div className="md:col-span-2 pt-2">
+                  <StateCitySelector
+                    stateValue={profileData.state}
+                    cityValue={profileData.city}
+                    onStateChange={(s) => setProfileData(p => ({ ...p, state: s }))}
+                    onCityChange={(c) => setProfileData(p => ({ ...p, city: c }))}
+                    autoDetectOnMount={true}
+                  />
                 </div>
               </div>
             </div>

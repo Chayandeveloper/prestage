@@ -1,56 +1,66 @@
 import { create } from 'zustand';
-import { io, Socket } from 'socket.io-client';
 import { useAuthStore } from './useAuthStore';
 import { soundManager } from '@/lib/sound';
+import api from '@/lib/api';
 
 export interface Message {
   _id: string;
+  id?: string | number;
   tempId?: string;
   conversationId: string;
-  sender: { _id: string; name: string };
+  sender: { _id?: string; id?: string | number; name: string; email?: string };
   content: string;
-  image?: string;
-  messageType: 'text' | 'image' | 'voice' | 'file' | 'audio';
+  messageType: 'text' | 'image';
   status: 'sending' | 'sent' | 'delivered' | 'read' | 'error';
   createdAt: string;
+  reply_to_id?: string | number | null;
+  replyToId?: string | number | null;
+  reply_to?: Message | null;
+  replyTo?: Message | null;
 }
 
 export interface Conversation {
   _id: string;
-  participants: { _id: string; name: string }[];
-  conversationType: 'direct' | 'group' | 'gig' | 'event';
+  id?: string | number;
+  participants: { _id: string; id?: string | number; name: string }[];
+  conversationType: 'direct' | 'group';
   lastMessage?: string;
   lastMessageAt?: string;
   unreadCount: Record<string, number>;
+  planId?: number;
+  planTitle?: string;
+  planCategory?: string;
+  planVenue?: string;
+  planScheduledAt?: string;
+  planStatus?: string;
 }
 
 interface ChatState {
-  socket: Socket | null;
   conversations: Conversation[];
   messages: Message[];
   activeConversation: string | null;
   loadingMessages: boolean;
   onlineUsers: Set<string>;
-  typingUsers: Record<string, boolean>; // conversationId -> boolean
+  typingUsers: Record<string, boolean>;
   soundEnabled: boolean;
-  
+  replyingTo: Message | null;
+  highlightedMessageId: string | null;
+
   // Actions
-  connectSocket: (token: string) => void;
-  disconnectSocket: () => void;
   setConversations: (conversations: Conversation[]) => void;
   setActiveConversation: (id: string | null) => void;
   setLoadingMessages: (loading: boolean) => void;
   setMessages: (messages: Message[]) => void;
   addMessage: (message: Message) => void;
-  sendMessage: (conversationId: string, content: string) => void;
-  sendImageMessage: (conversationId: string, imageDataUrl: string, caption?: string) => void;
-  resendMessage: (tempId: string) => void;
-  markAsRead: (conversationId: string) => void;
+  setReplyingTo: (message: Message | null) => void;
+  setHighlightedMessageId: (id: string | null) => void;
+  sendMessage: (conversationId: string, content: string, replyTo?: Message | null) => Promise<void>;
+  resendMessage: (tempId: string) => Promise<void>;
+  markAsRead: (conversationId: string) => Promise<void>;
   toggleSound: () => boolean;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
-  socket: null,
   conversations: [],
   messages: [],
   activeConversation: null,
@@ -58,166 +68,39 @@ export const useChatStore = create<ChatState>((set, get) => ({
   onlineUsers: new Set(),
   typingUsers: {},
   soundEnabled: soundManager.isEnabled(),
+  replyingTo: null,
+  highlightedMessageId: null,
 
-  connectSocket: (token: string) => {
-    if (get().socket) return; // already connected
+  setReplyingTo: (message) => set({ replyingTo: message }),
+  setHighlightedMessageId: (id) => set({ highlightedMessageId: id }),
 
-    const defaultUrl = typeof window !== 'undefined' ? `http://${window.location.hostname}:5000` : '';
-    const socketUrl = process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api', '') : defaultUrl;
-    const socket = io(socketUrl, {
-      auth: { token },
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-    });
+  setConversations: (conversations) => {
+    const { activeConversation } = get();
+    const currentUser = useAuthStore.getState().user;
+    const currentUserId = currentUser?._id || String((currentUser as any)?.id || '');
 
-    socket.on('connect', () => {
-      console.log('Connected to chat server');
-    });
-
-    socket.on('receive_message', (message: Message & { tempId?: string }) => {
-      const state = get();
-      const currentUserId = useAuthStore.getState().user?._id;
-      const isMe = currentUserId && (message.sender?._id === currentUserId || (message as any).sender === currentUserId);
-
-      // Play chime if message came from another user AND (either we are in another conversation OR tab is not visible)
-      if (!isMe) {
-        const isCurrentChatOpen = state.activeConversation === message.conversationId;
-        const isTabVisible = typeof document !== 'undefined' && !document.hidden;
-
-        // Only play notification sound if this chat is NOT actively open on screen
-        if (!isCurrentChatOpen || !isTabVisible) {
-          soundManager.playNotificationSound();
+    const sanitized = conversations
+      .filter((c: any) => !c.conversationType || c.conversationType === 'direct' || c.conversationType === 'group')
+      .map((c: any) => {
+        const convId = String(c._id || c.id);
+        if (activeConversation && convId === String(activeConversation)) {
+          const unread = { ...(c.unreadCount || {}) };
+          if (currentUserId) unread[currentUserId] = 0;
+          return { ...c, unreadCount: unread };
         }
-      }
-
-      if (isMe) {
-        // Reconcile optimistic message for sender
-        set((state) => {
-          const index = state.messages.findIndex(
-            (m) =>
-              (message.tempId && (m._id === message.tempId || m.tempId === message.tempId)) ||
-              m._id === message._id
-          );
-
-          if (index !== -1) {
-            const updated = [...state.messages];
-            updated[index] = { ...message, status: 'sent' };
-            return { messages: updated };
-          } else if (state.activeConversation === message.conversationId) {
-            return { messages: [...state.messages, { ...message, status: 'sent' }] };
-          }
-          return {};
-        });
-      } else {
-        // Message from the other person
-        if (state.activeConversation === message.conversationId) {
-          set((state) => {
-            // Avoid duplicate
-            if (state.messages.some((m) => m._id === message._id)) return {};
-            return { messages: [...state.messages, message] };
-          });
-          // Immediately mark as read since user is actively viewing this conversation
-          state.markAsRead(message.conversationId);
-        } else {
-          // User is elsewhere or in another conversation: update unread counter
-          if (currentUserId) {
-            set((state) => ({
-              conversations: state.conversations.map((c) => {
-                if (c._id === message.conversationId) {
-                  const currentUnread = (c.unreadCount && c.unreadCount[currentUserId]) || 0;
-                  return {
-                    ...c,
-                    unreadCount: {
-                      ...(c.unreadCount || {}),
-                      [currentUserId]: currentUnread + 1,
-                    },
-                  };
-                }
-                return c;
-              }),
-            }));
-          }
-        }
-      }
-
-      // Update conversation last message & timestamp, move conversation to top
-      set((state) => ({
-        conversations: state.conversations.map((c) =>
-          c._id === message.conversationId
-            ? { ...c, lastMessage: message.content, lastMessageAt: message.createdAt }
-            : c
-        ).sort((a, b) => new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime()),
-      }));
-    });
-
-    socket.on('message_error', ({ tempId }: { error: string; tempId?: string }) => {
-      if (tempId) {
-        set((state) => ({
-          messages: state.messages.map((m) =>
-            m._id === tempId || m.tempId === tempId ? { ...m, status: 'error' } : m
-          ),
-        }));
-      }
-    });
-
-    socket.on('user_online', (userId: string) => {
-      set((state) => {
-        const newSet = new Set(state.onlineUsers);
-        newSet.add(userId);
-        return { onlineUsers: newSet };
+        return c;
       });
-    });
 
-    socket.on('user_offline', (userId: string) => {
-      set((state) => {
-        const newSet = new Set(state.onlineUsers);
-        newSet.delete(userId);
-        return { onlineUsers: newSet };
-      });
-    });
-
-    socket.on('display_typing', ({ conversationId, isTyping }: { conversationId: string; isTyping: boolean }) => {
-      set((state) => ({
-        typingUsers: { ...state.typingUsers, [conversationId]: isTyping },
-      }));
-    });
-
-    socket.on('messages_read', ({ conversationId }: { conversationId: string }) => {
-      // If we're looking at this conversation, update message statuses to read
-      if (get().activeConversation === conversationId) {
-        set((state) => ({
-          messages: state.messages.map((m) =>
-            m.status !== 'read' ? { ...m, status: 'read' } : m
-          ),
-        }));
-      }
-    });
-
-    set({ socket });
+    set({ conversations: sanitized });
   },
 
-  disconnectSocket: () => {
-    const socket = get().socket;
-    if (socket) {
-      socket.disconnect();
-      set({ socket: null, onlineUsers: new Set(), typingUsers: {} });
-    }
-  },
-
-  setConversations: (conversations) => set({ conversations }),
-  
   setActiveConversation: (id) => {
-    const { socket, activeConversation } = get();
-    if (activeConversation === id) return;
-    
-    // Leave previous room
-    if (activeConversation && socket) {
-      socket.emit('leave_conversation', activeConversation);
-    }
-    
-    // Join new room
-    if (id && socket) {
-      socket.emit('join_conversation', id);
+    const { activeConversation } = get();
+    const currentUser = useAuthStore.getState().user;
+    const currentUserId = currentUser?._id || String((currentUser as any)?.id || '');
+
+    if (activeConversation === id) {
+      return;
     }
 
     // Notify Service Worker to suppress OS notifications for this conversation
@@ -228,31 +111,86 @@ export const useChatStore = create<ChatState>((set, get) => ({
       });
     }
 
-    set({ 
-      activeConversation: id, 
-      messages: [], 
-      loadingMessages: id !== null 
-    });
+    const prevConv = id
+      ? get().conversations.find((c) => String(c._id || (c as any).id) === String(id))
+      : undefined;
+    const hasUnread =
+      Boolean(prevConv && currentUserId && (prevConv.unreadCount?.[currentUserId] || 0) > 0);
+
+    set((state) => ({
+      activeConversation: id,
+      messages: [],
+      replyingTo: null,
+      loadingMessages: id !== null,
+      conversations: id
+        ? state.conversations.map((c) => {
+            if (String(c._id || (c as any).id) === String(id)) {
+              const updatedUnread = { ...(c.unreadCount || {}) };
+              if (currentUserId) updatedUnread[currentUserId] = 0;
+              return { ...c, unreadCount: updatedUnread };
+            }
+            return c;
+          })
+        : state.conversations,
+    }));
+
+    if (id && hasUnread) {
+      get().markAsRead(id);
+    }
   },
-  
+
   setLoadingMessages: (loading) => set({ loadingMessages: loading }),
 
-  setMessages: (messages) => set({ 
-    messages: [...messages].reverse(), 
-    loadingMessages: false 
-  }),
-  
+  setMessages: (rawMessages) => {
+    const currentUserId = useAuthStore.getState().user?._id;
+    const reversed = [...rawMessages].reverse().map((m: any) => ({
+      ...m,
+      _id: String(m._id || m.id),
+      status: m.status || 'sent',
+    }));
+
+    set((state) => {
+      const pendingOptimistic = state.messages.filter((m) => {
+        if (m.status !== 'sending') return false;
+        return !reversed.some(
+          (rm: any) => (m.tempId && rm.tempId === m.tempId) || rm._id === m._id
+        );
+      });
+
+      const prevMessageIds = new Set(state.messages.map((m) => m._id));
+      const hasNewMessageFromOther = reversed.some(
+        (m: any) =>
+          !prevMessageIds.has(m._id) &&
+          m.sender?._id !== currentUserId &&
+          String(m.sender?.id) !== String(currentUserId)
+      );
+
+      if (hasNewMessageFromOther && state.messages.length > 0) {
+        soundManager.playNotificationSound();
+      }
+
+      return {
+        messages: [...reversed, ...pendingOptimistic],
+        loadingMessages: false,
+      };
+    });
+  },
+
   addMessage: (message) => set((state) => ({ messages: [...state.messages, message] })),
-  
-  sendMessage: (conversationId: string, content: string) => {
+
+  sendMessage: async (conversationId: string, content: string, replyToParam?: Message | null) => {
     const trimmed = content.trim();
     if (!trimmed) return;
+
+    const targetReply = replyToParam !== undefined ? replyToParam : get().replyingTo;
+    set({ replyingTo: null });
 
     const currentUser = useAuthStore.getState().user;
     const currentUserId = currentUser?._id || '';
     const currentUserName = currentUser?.name || 'Me';
     const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const nowIso = new Date().toISOString();
+    const targetReplyId = targetReply ? String(targetReply._id || (targetReply as any).id) : null;
 
     const optimisticMessage: Message = {
       _id: tempId,
@@ -263,97 +201,58 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messageType: 'text',
       status: 'sending',
       createdAt: nowIso,
+      replyTo: targetReply,
+      reply_to: targetReply,
+      replyToId: targetReplyId,
+      reply_to_id: targetReplyId,
     };
 
-    // 1. Immediately append to chat UI for zero-latency feel
+    // Optimistic append
     set((state) => ({
       messages: [...state.messages, optimisticMessage],
-      conversations: state.conversations.map((c) =>
-        c._id === conversationId
-          ? { ...c, lastMessage: trimmed, lastMessageAt: nowIso }
-          : c
-      ).sort((a, b) => new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime()),
+      conversations: state.conversations
+        .map((c) =>
+          String(c._id || (c as any).id) === String(conversationId)
+            ? { ...c, lastMessage: trimmed, lastMessageAt: nowIso }
+            : c
+        )
+        .sort((a, b) => new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime()),
     }));
 
-    // 2. Play tactile sent sound
     soundManager.playSentSound();
 
-    // 3. Emit via socket
-    const socket = get().socket;
-    if (socket && socket.connected) {
-      socket.emit('send_message', { conversationId, content: trimmed, tempId });
-    } else {
-      setTimeout(() => {
-        set((state) => ({
-          messages: state.messages.map((m) =>
-            m._id === tempId ? { ...m, status: 'error' } : m
-          ),
-        }));
-      }, 1000);
-    }
-  },
-
-  sendImageMessage: (conversationId: string, imageDataUrl: string, caption?: string) => {
-    if (!imageDataUrl) return;
-
-    const currentUser = useAuthStore.getState().user;
-    const currentUserId = currentUser?._id || '';
-    const currentUserName = currentUser?.name || 'Me';
-    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const nowIso = new Date().toISOString();
-
-    const payloadContent = caption?.trim() 
-      ? `${imageDataUrl}|||CAPTION|||${caption.trim()}` 
-      : imageDataUrl;
-
-    const optimisticMessage: Message = {
-      _id: tempId,
-      tempId,
-      conversationId,
-      sender: { _id: currentUserId, name: currentUserName },
-      content: payloadContent,
-      image: imageDataUrl,
-      messageType: 'image',
-      status: 'sending',
-      createdAt: nowIso,
-    };
-
-    // 1. Immediately append to chat UI for zero-latency feel
-    set((state) => ({
-      messages: [...state.messages, optimisticMessage],
-      conversations: state.conversations.map((c) =>
-        c._id === conversationId
-          ? { ...c, lastMessage: '📷 Photo', lastMessageAt: nowIso }
-          : c
-      ).sort((a, b) => new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime()),
-    }));
-
-    // 2. Play tactile sent sound
-    soundManager.playSentSound();
-
-    // 3. Emit via socket
-    const socket = get().socket;
-    if (socket && socket.connected) {
-      socket.emit('send_message', { 
-        conversationId, 
-        content: payloadContent, 
-        messageType: 'image', 
-        tempId 
+    try {
+      const res = await api.post(`/chat/conversations/${conversationId}/messages`, {
+        content: trimmed,
+        messageType: 'text',
+        reply_to_id: targetReplyId,
       });
-    } else {
-      setTimeout(() => {
-        set((state) => ({
-          messages: state.messages.map((m) =>
-            m._id === tempId ? { ...m, status: 'error' } : m
-          ),
-        }));
-      }, 1000);
+      const savedMessage = res.data;
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId || m.tempId === tempId
+            ? {
+                ...savedMessage,
+                _id: String(savedMessage._id || savedMessage.id),
+                status: 'sent',
+                replyTo: savedMessage.replyTo || savedMessage.reply_to || targetReply,
+                reply_to: savedMessage.replyTo || savedMessage.reply_to || targetReply,
+              }
+            : m
+        ),
+      }));
+    } catch (err) {
+      console.error('Failed to send message via API', err);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId || m.tempId === tempId ? { ...m, status: 'error' } : m
+        ),
+      }));
     }
   },
 
-  resendMessage: (tempId: string) => {
-    const state = get();
-    const msg = state.messages.find((m) => m._id === tempId || m.tempId === tempId);
+  resendMessage: async (tempId: string) => {
+    const msg = get().messages.find((m) => m._id === tempId || m.tempId === tempId);
     if (!msg) return;
 
     set((state) => ({
@@ -362,21 +261,56 @@ export const useChatStore = create<ChatState>((set, get) => ({
       ),
     }));
 
-    const socket = state.socket;
-    if (socket && socket.connected) {
-      socket.emit('send_message', {
-        conversationId: msg.conversationId,
+    try {
+      const res = await api.post(`/chat/conversations/${msg.conversationId}/messages`, {
         content: msg.content,
-        messageType: msg.messageType || 'text',
-        tempId: msg.tempId || msg._id,
+        messageType: 'text',
+        reply_to_id: msg.replyToId || msg.reply_to_id,
       });
+      const savedMessage = res.data;
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId || m.tempId === tempId
+            ? {
+                ...savedMessage,
+                status: 'sent',
+                _id: String(savedMessage._id || savedMessage.id),
+                replyTo: savedMessage.replyTo || savedMessage.reply_to || m.replyTo,
+                reply_to: savedMessage.replyTo || savedMessage.reply_to || m.reply_to,
+              }
+            : m
+        ),
+      }));
+    } catch (err) {
+      console.error('Failed to resend message via API', err);
+      set((state) => ({
+        messages: state.messages.map((m) =>
+          m._id === tempId || m.tempId === tempId ? { ...m, status: 'error' } : m
+        ),
+      }));
     }
   },
 
-  markAsRead: (conversationId: string) => {
-    const socket = get().socket;
-    if (socket && socket.connected) {
-      socket.emit('mark_read', { conversationId });
+  markAsRead: async (conversationId: string) => {
+    if (!conversationId) return;
+    const currentUser = useAuthStore.getState().user;
+    const currentUserId = currentUser?._id || String((currentUser as any)?.id || '');
+
+    set((state) => ({
+      conversations: state.conversations.map((c) => {
+        if (String(c._id || (c as any).id) === String(conversationId)) {
+          const updatedUnread = { ...(c.unreadCount || {}) };
+          if (currentUserId) updatedUnread[currentUserId] = 0;
+          return { ...c, unreadCount: updatedUnread };
+        }
+        return c;
+      }),
+    }));
+
+    try {
+      await api.patch(`/chat/conversations/${conversationId}/read`);
+    } catch {
+      // ignore transient error
     }
   },
 

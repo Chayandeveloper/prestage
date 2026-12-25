@@ -37,10 +37,11 @@ export default function BrowseVenuesPage() {
     e.preventDefault();
     if (!selectedVenue) return;
 
-    setRequesting(selectedVenue._id);
+    const venueId = selectedVenue._id || selectedVenue.id;
+    setRequesting(venueId);
     try {
       await api.post('/applications/direct', {
-        targetId: selectedVenue._id,
+        targetId: venueId,
         initiatorRole: 'performer',
         ...pitchData
       });
@@ -71,38 +72,41 @@ export default function BrowseVenuesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {localVenues.map((venue) => (
-            <div key={venue._id} className="group bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all">
-              <div 
-                className="h-40 w-full bg-zinc-800 bg-cover bg-center"
-                style={{ backgroundImage: `url(https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=500&q=80)` }} // Placeholder image since we don't have images uploaded yet
-              />
-              <div className="p-6 relative">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-xl font-bold text-white">{venue.restaurantName || venue.user?.name}</h3>
-                  <div className="flex items-center text-yellow-400 text-sm font-bold bg-yellow-500/10 px-2 py-1 rounded">
-                    <Star size={14} className="mr-1 fill-yellow-400" /> 4.8
+          {localVenues.map((venue) => {
+            const vId = venue._id || venue.id;
+            return (
+              <div key={vId} className="group bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all">
+                <div 
+                  className="h-40 w-full bg-zinc-800 bg-cover bg-center"
+                  style={{ backgroundImage: `url(https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=500&q=80)` }} // Placeholder image since we don't have images uploaded yet
+                />
+                <div className="p-6 relative">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-xl font-bold text-white">{venue.restaurantName || venue.restaurant_name || venue.user?.name}</h3>
+                    <div className="flex items-center text-yellow-400 text-sm font-bold bg-yellow-500/10 px-2 py-1 rounded">
+                      <Star size={14} className="mr-1 fill-yellow-400" /> 4.8
+                    </div>
                   </div>
-                </div>
-                
-                <div className="space-y-1 mb-4 text-sm text-zinc-400">
-                  <div className="flex items-center"><Store size={14} className="mr-2 text-zinc-500" /> Venue</div>
-                  <div className="flex items-center"><MapPin size={14} className="mr-2 text-zinc-500" /> {venue.user?.city || 'Your City'}</div>
-                </div>
+                  
+                  <div className="space-y-1 mb-4 text-sm text-zinc-400">
+                    <div className="flex items-center"><Store size={14} className="mr-2 text-zinc-500" /> Venue</div>
+                    <div className="flex items-center"><MapPin size={14} className="mr-2 text-zinc-500" /> {venue.user?.city || 'Your City'}</div>
+                  </div>
 
-                <p className="text-zinc-300 text-sm mb-6 h-10 line-clamp-2">
-                  {venue.address}
-                </p>
-                
-                <Button 
-                  onClick={() => setSelectedVenue(venue)}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
-                >
-                  <Send size={16} className="mr-2" /> Draft Pitch
-                </Button>
+                  <p className="text-zinc-300 text-sm mb-6 h-10 line-clamp-2">
+                    {venue.address}
+                  </p>
+                  
+                  <Button 
+                    onClick={() => setSelectedVenue(venue)}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                  >
+                    <Send size={16} className="mr-2" /> Draft Pitch
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -166,10 +170,10 @@ export default function BrowseVenuesPage() {
                 </Button>
                 <Button 
                   type="submit" 
-                  disabled={requesting === selectedVenue._id}
+                  disabled={requesting === (selectedVenue._id || selectedVenue.id)}
                   className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
-                  {requesting === selectedVenue._id ? 'Sending...' : 'Send Pitch'}
+                  {requesting === (selectedVenue._id || selectedVenue.id) ? 'Sending...' : 'Send Pitch'}
                 </Button>
               </div>
             </form>

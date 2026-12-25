@@ -9,6 +9,7 @@ const api = axios.create({
   baseURL: baseUrl,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   },
 });
 
@@ -53,9 +54,13 @@ api.interceptors.response.use(
         }
       }
 
-      // Suppress expected 404s (e.g. ads route not yet implemented or profile not created yet)
+      // Suppress expected 404s and expected login verification 403s
       const isExpected404 = status === 404 && (url.includes('/ads/') || url.includes('/profile/me'));
-      if (!isExpected404) {
+      const isExpectedLoginVerification =
+        status === 403 && url.includes('/auth/login');
+      const isExpectedAuthError =
+        status === 401 && url.includes('/auth/login');
+      if (!isExpected404 && !isExpectedLoginVerification && !isExpectedAuthError) {
         console.error(
           `🔴 API ERROR [${status}] ${error.config?.method?.toUpperCase()} ${url}`,
           '\nPayload:', error.config?.data,

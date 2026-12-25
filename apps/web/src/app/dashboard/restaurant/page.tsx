@@ -160,15 +160,17 @@ export default function RestaurantDashboard() {
              <div className="p-6 text-zinc-500 italic">No applications found. Reach out to local performers!</div>
           ) : (
             recentApplications.map((app) => (
-              <div key={app._id} className="p-6 flex items-center justify-between">
+              <div key={app._id || app.id} className="p-6 flex items-center justify-between">
                 <div className="flex items-center space-x-4">
                   <div className="h-12 w-12 rounded-full bg-zinc-800 flex items-center justify-center">
                     <Music className="text-zinc-500" />
                   </div>
                   <div>
-                    <h4 className="text-white font-medium">{app.performer?.user?.name || 'Unknown Performer'}</h4>
+                    <h4 className="text-white font-medium">
+                      {app.performer?.displayName || app.performer?.display_name || app.performer?.user?.name || 'Performer'}
+                    </h4>
                     <p className="text-sm text-zinc-400">
-                      Applied for: {app.gig ? app.gig.title : 'Direct Pitch'}
+                      Applied for: {app.gig ? app.gig.title : (app.proposedTitle || app.proposed_title || 'Direct Pitch')}
                     </p>
                   </div>
                 </div>

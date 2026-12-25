@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Send, Phone, Video, MoreVertical, Image as ImageIcon, ChevronLeft, MapPin } from 'lucide-react';
+import { Send, Phone, Video, MoreVertical, ChevronLeft, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLocationStore } from '@/store/useLocationStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -250,9 +250,6 @@ export function ChatInterface({ roleTitle }: { roleTitle: string }) {
         {/* Input */}
         <div className="p-4 bg-zinc-900/80 border-t border-zinc-800">
           <form onSubmit={handleSend} className="flex items-center space-x-2">
-            <Button type="button" variant="ghost" size="icon" className="text-zinc-400 hover:text-white" disabled={!activeContact}>
-              <ImageIcon size={20} />
-            </Button>
             <input
               type="text"
               value={input}

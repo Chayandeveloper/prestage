@@ -4,6 +4,7 @@ node_modules/
 .pnp.*
 
 # Build/Production outputs
+
 dist/
 build/
 .next/

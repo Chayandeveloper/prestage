@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
 import { Mail, KeyRound, ArrowRight, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { StateCitySelector } from '@/components/ui/StateCitySelector';
 
 function RegisterForm() {
   const router = useRouter();
@@ -17,6 +18,8 @@ function RegisterForm() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [gender, setGender] = useState('male');
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
   
   // Verification states
   const [step, setStep] = useState<'form' | 'verify'>(
@@ -47,7 +50,16 @@ function RegisterForm() {
     setSuccessMsg('');
     
     try {
-      const { data } = await api.post('/auth/register', { name, email, password, phone, role, gender });
+      const { data } = await api.post('/auth/register', { 
+        name, 
+        email, 
+        password, 
+        phone, 
+        role, 
+        gender,
+        state,
+        city
+      });
       if (data.requiresVerification) {
         setStep('verify');
         setCountdown(60);
@@ -251,6 +263,17 @@ function RegisterForm() {
                     <option value="other">Other</option>
                   </select>
                 </div>
+
+                <div className="pt-1">
+                  <StateCitySelector
+                    stateValue={state}
+                    cityValue={city}
+                    onStateChange={setState}
+                    onCityChange={setCity}
+                    autoDetectOnMount={true}
+                  />
+                </div>
+
                 <div>
                   <label htmlFor="password" className="sr-only">
                     Password

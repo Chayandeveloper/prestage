@@ -107,9 +107,10 @@ export default function EventReservationsPage() {
 
   const handleToggleReservations = async () => {
     if (!event) return;
+    const currentStatus = Boolean(event.enableReservation ?? event.enable_reservation);
     try {
       const updatedEvent = await api.put(`/events/${id}`, {
-        enableReservation: !event.enableReservation
+        enableReservation: !currentStatus
       });
       setEvent(updatedEvent.data);
     } catch (error) {
@@ -118,6 +119,8 @@ export default function EventReservationsPage() {
   };
 
   if (loading) return <div className="p-8 text-center text-zinc-400">Loading...</div>;
+
+  const isReservationEnabled = Boolean(event?.enableReservation ?? event?.enable_reservation);
 
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-8">
@@ -147,9 +150,9 @@ export default function EventReservationsPage() {
             </div>
             <button 
               onClick={handleToggleReservations}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${event.enableReservation ? 'bg-purple-600' : 'bg-zinc-700'}`}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isReservationEnabled ? 'bg-purple-600' : 'bg-zinc-700'}`}
             >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${event.enableReservation ? 'translate-x-6' : 'translate-x-1'}`} />
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isReservationEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
         )}
@@ -194,46 +197,55 @@ export default function EventReservationsPage() {
                       <div className="text-xs text-zinc-500">Txn: {res.transactionId || 'N/A'}</div>
                     </td>
                     <td className="p-4">
-                      {res.reservationStatus === 'pending' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                          <Clock size={12} /> Pending Verification
-                        </span>
-                      ) : res.reservationStatus === 'confirmed' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-500 border border-green-500/20">
-                          <CheckCircle size={12} /> Confirmed
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-500 border border-red-500/20">
-                          <XCircle size={12} /> {res.reservationStatus}
-                        </span>
-                      )}
+                      {(() => {
+                        const status = (res.reservationStatus || (res as any).reservation_status || 'pending').toLowerCase();
+                        if (status === 'pending') {
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                              <Clock size={12} /> Pending Verification
+                            </span>
+                          );
+                        }
+                        if (status === 'confirmed') {
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-500 border border-green-500/20">
+                              <CheckCircle size={12} /> Confirmed
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-500/10 text-red-500 border border-red-500/20">
+                            <XCircle size={12} /> {status}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="p-4 text-right space-x-2">
-                      {res.paymentScreenshot && (
+                      {(res.paymentScreenshot || (res as any).payment_screenshot) && (
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => setSelectedImage(res.paymentScreenshot || null)}
+                          onClick={() => setSelectedImage(res.paymentScreenshot || (res as any).payment_screenshot || null)}
                           className="border-zinc-700 text-zinc-300 hover:text-white"
                         >
                           <Eye size={14} className="mr-2" /> View Proof
                         </Button>
                       )}
                       
-                      {res.reservationStatus === 'pending' && (
+                      {(res.reservationStatus === 'pending' || (res as any).reservation_status === 'pending') && (
                         <>
                           <Button 
                             variant="default" 
                             size="sm"
-                            onClick={() => handleApprove(res._id)}
-                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => handleApprove(res._id || (res as any).id)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
                           >
                             Approve
                           </Button>
                           <Button 
                             variant="destructive" 
                             size="sm"
-                            onClick={() => setRejectingId(res._id)}
+                            onClick={() => setRejectingId(res._id || (res as any).id)}
                           >
                             Reject
                           </Button>

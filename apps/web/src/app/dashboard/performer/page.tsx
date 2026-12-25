@@ -137,15 +137,17 @@ export default function PerformerDashboard() {
             <div className="p-6 text-zinc-500 italic">No upcoming gigs found. Pitch to venues to book gigs!</div>
           ) : (
             acceptedGigs.map((app) => {
-              const date = new Date(app.updatedAt);
-              const month = date.toLocaleString('default', { month: 'short' });
-              const day = date.getDate();
-              const venueName = app.restaurant?.user?.name || app.gig?.restaurant?.user?.name || 'Unknown Venue';
+              const rawDate = app.gig?.date || app.proposed_date || app.proposedDate || app.updated_at || app.updatedAt || app.created_at || app.createdAt;
+              const parsedDate = rawDate ? new Date(rawDate) : null;
+              const isValidDate = Boolean(parsedDate && !isNaN(parsedDate.getTime()));
+              const month = isValidDate && parsedDate ? parsedDate.toLocaleString('default', { month: 'short' }) : 'TBD';
+              const day = isValidDate && parsedDate ? String(parsedDate.getDate()) : '--';
+              const venueName = app.restaurant?.restaurantName || app.restaurant?.restaurant_name || app.restaurant?.user?.name || app.gig?.restaurant?.restaurantName || app.gig?.restaurant?.restaurant_name || app.gig?.restaurant?.user?.name || 'Unknown Venue';
               const title = app.gig ? app.gig.title : 'Direct Booking';
-              const price = app.gig ? `$${app.gig.budget}` : 'TBD';
+              const price = app.gig ? `$${app.gig.budget}` : (app.compensation ? `$${app.compensation}` : 'TBD');
 
               return (
-                <div key={app._id} className="p-6 flex items-center justify-between">
+                <div key={app._id || app.id} className="p-6 flex items-center justify-between">
                   <div className="flex items-center space-x-4">
                     <div className="h-12 w-12 rounded-xl bg-zinc-800 flex flex-col items-center justify-center text-zinc-300">
                       <span className="text-xs font-bold uppercase">{month}</span>

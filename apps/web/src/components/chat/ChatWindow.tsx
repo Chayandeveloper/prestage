@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { useChatStore } from '@/store/useChatStore';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
-import { Button } from '@/components/ui/button';
-import { MapPin, ArrowLeft, ArrowDown } from 'lucide-react';
-import { BookTableModal } from '@/components/reservations/BookTableModal';
+import { ArrowLeft, ArrowDown } from 'lucide-react';
 
 interface Props {
   userId: string;
@@ -25,11 +23,11 @@ export function ChatWindow({ userId }: Props) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isInitialScrollRef = useRef(true);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
-  const [showMeetupModal, setShowMeetupModal] = useState(false);
 
-  const conversation = conversations.find(c => c._id === activeConversation);
-  const otherUser = conversation?.participants.find(p => p._id !== userId) || conversation?.participants[0];
-  const isOnline = otherUser ? onlineUsers.has(otherUser._id) : false;
+  const conversation = conversations.find(c => String(c._id || (c as any).id) === String(activeConversation));
+  const otherUser = conversation?.participants.find(p => String(p._id || (p as any).id) !== String(userId)) || conversation?.participants[0];
+  const otherUserId = otherUser ? String(otherUser._id || (otherUser as any).id) : '';
+  const isOnline = otherUserId ? onlineUsers.has(otherUserId) : false;
   const isOtherTyping = activeConversation ? !!typingUsers[activeConversation] : false;
 
   // Track conversation switches
@@ -43,6 +41,17 @@ export function ChatWindow({ userId }: Props) {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior });
       setShowScrollBottom(false);
+    }
+  };
+
+  const scrollToMessage = (messageId: string) => {
+    const el = document.getElementById(`msg-${messageId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      useChatStore.getState().setHighlightedMessageId(messageId);
+      setTimeout(() => {
+        useChatStore.getState().setHighlightedMessageId(null);
+      }, 1800);
     }
   };
 
@@ -131,18 +140,18 @@ export function ChatWindow({ userId }: Props) {
       {/* Header */}
       <div className="h-[74px] px-4 sm:px-6 lg:px-8 border-b border-white/10 flex items-center justify-between bg-zinc-950/80 backdrop-blur-md z-10 w-full shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
             onClick={() => setActiveConversation(null)}
-            className="md:hidden text-zinc-300 hover:text-white hover:bg-white/10 -ml-2 h-9 w-9 shrink-0"
+            aria-label="Back to conversations"
+            className="md:hidden inline-flex items-center justify-center rounded-xl h-9 w-9 -ml-1 shrink-0 bg-[#101010]/10 text-[#101010] hover:bg-[#101010]/20 transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-5 w-5" />
-          </Button>
+          </button>
 
           <div className="relative shrink-0">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md">
-              {otherUser?.name?.charAt(0)?.toUpperCase() || '?'}
+              {(conversation?.planTitle || otherUser?.name || '?').charAt(0).toUpperCase()}
             </div>
             {isOnline && (
               <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-black rounded-full shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
@@ -150,46 +159,43 @@ export function ChatWindow({ userId }: Props) {
           </div>
 
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-white truncate">{otherUser?.name || 'Conversation'}</h3>
+            <h3 className="text-base font-semibold text-white truncate">
+              {conversation?.planTitle
+                ? `${conversation.planTitle}${
+                    conversation.participants.filter(p => String(p._id || (p as any).id) !== String(userId)).length > 0
+                      ? ` · ${conversation.participants
+                          .filter(p => String(p._id || (p as any).id) !== String(userId))
+                          .map(p => p.name)
+                          .filter(Boolean)
+                          .join(', ')}`
+                      : ''
+                  }`
+                : (otherUser?.name || 'Conversation')}
+            </h3>
             <div className="flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-zinc-500'}`} />
-              <p className="text-xs text-zinc-400 truncate">
-                {isOtherTyping ? (
-                  <span className="text-indigo-400 font-medium animate-pulse">Typing...</span>
-                ) : isOnline ? (
-                  'Active now'
-                ) : (
-                  'Offline'
-                )}
-              </p>
+              {conversation?.planVenue ? (
+                <p className="text-xs text-zinc-400 truncate">
+                  {conversation.planVenue}
+                  {conversation.planScheduledAt ? ` · ${new Date(conversation.planScheduledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}
+                </p>
+              ) : (
+                <>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-zinc-500'}`} />
+                  <p className="text-xs text-zinc-400 truncate">
+                    {isOtherTyping ? (
+                      <span className="text-indigo-400 font-medium animate-pulse">Typing...</span>
+                    ) : isOnline ? (
+                      'Active now'
+                    ) : (
+                      'Offline'
+                    )}
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => setShowMeetupModal(true)}
-            className="border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/15 h-8 text-xs bg-zinc-900/60 rounded-full shadow-sm"
-          >
-            <MapPin size={13} className="mr-1.5" /> Meetup
-          </Button>
-        </div>
       </div>
-
-      {showMeetupModal && (
-        <BookTableModal 
-          onClose={() => setShowMeetupModal(false)}
-          onSuccess={() => setShowMeetupModal(false)}
-          meetupRecipient={otherUser}
-          onMessageSent={(msgContent) => {
-            if (activeConversation) {
-              useChatStore.getState().sendMessage(activeConversation, msgContent);
-            }
-          }}
-        />
-      )}
 
       {/* Messages Scroll Area */}
       <div 
@@ -263,6 +269,7 @@ export function ChatWindow({ userId }: Props) {
                     isOwnMessage={isOwn} 
                     showAvatar={showAvatar}
                     isLastInGroup={isLastInGroup}
+                    onScrollToReply={scrollToMessage}
                   />
                 </React.Fragment>
               );

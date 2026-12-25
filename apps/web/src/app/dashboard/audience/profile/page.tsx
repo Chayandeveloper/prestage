@@ -10,6 +10,8 @@ import api from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 
+import { StateCitySelector } from '@/components/ui/StateCitySelector';
+
 const INTEREST_OPTIONS = ['Live Music', 'Comedy', 'Open Mic', 'Theatre', 'Food Tasting', 'Networking', 'Developer Meetups', 'Gaming'];
 const LOOKING_FOR_OPTIONS = ['Make Friends', 'Event Buddy', 'Networking', 'Developer Buddy', 'Coffee Buddy'];
 
@@ -19,6 +21,7 @@ export default function AudienceProfileSetup() {
   const [interests, setInterests] = useState<string[]>([]);
   const [lookingFor, setLookingFor] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<'invisible' | 'nearby' | 'everyone'>('nearby');
+  const [state, setState] = useState('');
   const [city, setCity] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -44,6 +47,7 @@ export default function AudienceProfileSetup() {
         setLookingFor(res.data.lookingFor || []);
         setVisibility(res.data.privacySettings?.visibility || 'nearby');
         setCity(res.data.city || (user as any)?.city || '');
+        setState(res.data.state || (user as any)?.state || '');
       }
     } catch (err) {
       console.error(err);
@@ -66,7 +70,8 @@ export default function AudienceProfileSetup() {
         interests,
         lookingFor,
         privacySettings: { visibility },
-        city
+        city,
+        state
       });
       router.push('/dashboard/audience');
     } catch (err) {
@@ -127,14 +132,7 @@ export default function AudienceProfileSetup() {
                     <Star size={16} className="text-zinc-400" />
                     <span>Saved Events</span>
                   </Link>
-                  <Link 
-                    href="/dashboard/audience/reservations"
-                    className="flex items-center gap-3 px-3 py-2 text-sm text-zinc-300 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors"
-                    onClick={() => setShowMenu(false)}
-                  >
-                    <Calendar size={16} className="text-zinc-400" />
-                    <span>My Reservations</span>
-                  </Link>
+                  {/* Disabled: My Reservations */}
                   <Link 
                     href="/dashboard/audience/meetups"
                     className="flex items-center gap-3 px-3 py-2 text-sm text-zinc-300 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors"
@@ -143,14 +141,7 @@ export default function AudienceProfileSetup() {
                     <Users size={16} className="text-zinc-400" />
                     <span>Meetups</span>
                   </Link>
-                  <Link 
-                    href="/dashboard/audience/connection-requests"
-                    className="flex items-center gap-3 px-3 py-2 text-sm text-zinc-300 hover:text-white hover:bg-zinc-900 rounded-lg transition-colors"
-                    onClick={() => setShowMenu(false)}
-                  >
-                    <UserPlus size={16} className="text-zinc-400" />
-                    <span>Connection Requests</span>
-                  </Link>
+                  {/* Temporarily disabled: Connection Requests */}
                 </div>
                 <div className="h-px bg-zinc-800 my-1.5" />
                 <div className="space-y-0.5">
@@ -226,19 +217,13 @@ export default function AudienceProfileSetup() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <label className="text-sm font-medium text-zinc-400">Your City</label>
-        <div className="flex items-center space-x-2 bg-zinc-950 border border-zinc-800 p-3 rounded-xl">
-          <MapPin className="text-indigo-500" size={18} />
-          <input 
-            type="text" 
-            value={city} 
-            onChange={(e) => setCity(e.target.value)} 
-            className="bg-transparent border-none outline-none text-white w-full placeholder:text-zinc-600"
-            placeholder="e.g. New York, London, Berlin"
-          />
-        </div>
-      </div>
+      <StateCitySelector
+        stateValue={state}
+        cityValue={city}
+        onStateChange={setState}
+        onCityChange={setCity}
+        autoDetectOnMount={true}
+      />
 
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-white">What are your interests?</h3>

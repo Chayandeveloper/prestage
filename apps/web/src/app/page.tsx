@@ -294,11 +294,11 @@ export default function Home() {
   if (!isMounted) return null;
 
   return (
-    <div className="relative min-h-screen bg-zinc-950 text-zinc-100 overflow-hidden">
-      {/* Ambient Lighting & Stage Glows */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-to-b from-indigo-600/15 via-purple-600/10 to-transparent blur-[140px] pointer-events-none -z-10" />
-      <div className="fixed top-1/3 -left-48 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[160px] pointer-events-none -z-10 animate-pulse-slow" />
-      <div className="fixed top-2/3 -right-48 w-[600px] h-[600px] bg-fuchsia-600/10 rounded-full blur-[160px] pointer-events-none -z-10 animate-pulse-slow" />
+    <div className="relative min-h-screen bg-transparent text-white overflow-hidden">
+      {/* Ambient Lighting & Stage Glows (Crimson Stage + Emerald Glow) */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-to-b from-red-600/24 via-red-950/18 to-transparent blur-[140px] pointer-events-none -z-10" />
+      <div className="fixed top-1/3 -left-48 w-[600px] h-[600px] bg-emerald-600/14 rounded-full blur-[160px] pointer-events-none -z-10 animate-pulse-slow" />
+      <div className="fixed top-2/3 -right-48 w-[600px] h-[600px] bg-emerald-500/12 rounded-full blur-[160px] pointer-events-none -z-10 animate-pulse-slow" />
 
       {/* Grid Pattern */}
       <div 
@@ -313,23 +313,23 @@ export default function Home() {
         
         {/* Logged-In User Quick Portal Info */}
         {isAuthenticated && user && (
-          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-indigo-950/60 via-zinc-900/80 to-purple-950/60 border border-indigo-500/30 backdrop-blur-xl shadow-lg shadow-indigo-950/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-red-950/70 via-black to-emerald-950/50 border border-emerald-500/35 backdrop-blur-xl shadow-lg shadow-red-950/40 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-center sm:text-left">
-              <div className="h-10 w-10 rounded-full bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-bold text-lg shrink-0">
+              <div className="h-10 w-10 rounded-full bg-red-600/20 border border-red-500/40 flex items-center justify-center text-red-400 font-bold text-lg shrink-0">
                 {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
               </div>
               <div>
                 <p className="text-sm text-zinc-400">Welcome back,</p>
                 <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2 justify-center sm:justify-start">
                   {user.name}
-                  <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
+                  <span className="text-xs uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30">
                     {user.role}
                   </span>
                 </h2>
               </div>
             </div>
             <Link href={getDashboardHref()}>
-              <Button className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl shadow-md shadow-indigo-600/20 px-5 py-2.5 flex items-center gap-2 text-sm font-semibold transition-all hover:translate-x-0.5 cursor-pointer">
+              <Button className="bg-red-600 hover:bg-red-500 text-white rounded-xl shadow-lg shadow-red-950/50 border border-emerald-500/30 px-5 py-2.5 flex items-center gap-2 text-sm font-semibold transition-all hover:translate-x-0.5 cursor-pointer">
                 Go to {user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : ''} Dashboard
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -341,16 +341,16 @@ export default function Home() {
         <section className="relative text-center pt-6 pb-16 sm:pt-12 sm:pb-24">
           
           {/* Live indicator badge */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-900/90 border border-zinc-700/60 backdrop-blur-md text-xs sm:text-sm text-zinc-300 mb-8 shadow-inner hover:border-indigo-500/50 transition-colors">
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-950/90 border border-emerald-500/40 backdrop-blur-md text-xs sm:text-sm text-zinc-300 mb-8 shadow-inner hover:border-emerald-400 transition-colors shadow-[0_0_15px_rgba(16,185,129,0.15)]">
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
             </span>
-            <span className="font-semibold text-zinc-200">
+            <span className="font-semibold text-white">
               Live Entertainment Platform
             </span>
             <span className="text-zinc-600">•</span>
-            <span className="text-indigo-400 font-medium">
+            <span className="text-red-400 font-semibold">
               {selectedCity || 'All Cities'}
             </span>
           </div>
@@ -358,7 +358,7 @@ export default function Home() {
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-white mb-6 leading-[1.08]">
             Where Live Music <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-fuchsia-400 to-amber-300 drop-shadow-sm">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-red-300 to-red-500 drop-shadow-sm">
               Ignites Every Stage.
             </span>
           </h1>
@@ -440,9 +440,9 @@ export default function Home() {
             <Button 
               size="lg" 
               onClick={() => scrollToSection('live-shows-section')}
-              className="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-full px-8 py-6 text-base sm:text-lg font-bold shadow-[0_0_40px_-8px_rgba(99,102,241,0.6)] hover:shadow-[0_0_50px_-5px_rgba(99,102,241,0.8)] transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 cursor-pointer"
+              className="w-full sm:w-auto bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white rounded-full px-8 py-6 text-base sm:text-lg font-bold shadow-[0_0_40px_-8px_rgba(220,38,38,0.7)] hover:shadow-[0_0_50px_-5px_rgba(220,38,38,0.9)] border border-red-500/40 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 cursor-pointer"
             >
-              <Compass className="w-5 h-5 text-indigo-200" />
+              <Compass className="w-5 h-5 text-white" />
               View Featured Shows & Artists
             </Button>
 
@@ -450,7 +450,7 @@ export default function Home() {
               size="lg" 
               variant="outline" 
               onClick={() => scrollToSection('ecosystem-section')}
-              className="w-full sm:w-auto rounded-full px-8 py-6 text-base sm:text-lg font-semibold border-zinc-700/80 bg-zinc-900/40 text-zinc-200 hover:bg-zinc-800/80 hover:text-white hover:border-zinc-600 transition-all backdrop-blur-md cursor-pointer"
+              className="w-full sm:w-auto rounded-full px-8 py-6 text-base sm:text-lg font-semibold border border-emerald-500/50 bg-zinc-950/80 text-emerald-300 hover:bg-emerald-950/30 hover:text-white hover:border-emerald-400 transition-all backdrop-blur-md shadow-[0_0_20px_rgba(16,185,129,0.15)] cursor-pointer"
             >
               How the Network Works
             </Button>
@@ -458,15 +458,15 @@ export default function Home() {
         </section>
 
         {/* Live Soundwave & Network Stats */}
-        <section className="my-8 rounded-3xl bg-zinc-900/70 border border-zinc-800/90 backdrop-blur-xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <section className="my-8 rounded-3xl bg-zinc-950 border border-emerald-500/30 backdrop-blur-xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
             
             <div className="flex items-center gap-4 w-full lg:w-auto justify-center lg:justify-start">
-              <div className="flex items-end gap-1.5 h-9 px-3 py-1 bg-zinc-950/80 rounded-xl border border-zinc-800">
+              <div className="flex items-end gap-1.5 h-9 px-3 py-1 bg-black rounded-xl border border-emerald-950/70">
                 {[0.4, 0.9, 0.5, 0.8, 0.3, 1.0, 0.6, 0.7, 0.9, 0.4, 0.8, 0.5, 0.9, 0.3].map((heightRatio, i) => (
                   <span
                     key={i}
-                    className="w-1 bg-gradient-to-t from-indigo-500 via-fuchsia-500 to-cyan-400 rounded-full animate-soundwave"
+                    className="w-1 bg-gradient-to-t from-red-600 via-rose-500 to-emerald-400 rounded-full animate-soundwave"
                     style={{
                       animationDelay: `${(i % 5) * 0.2}s`,
                       height: `${Math.round(heightRatio * 24) + 4}px`
@@ -475,8 +475,8 @@ export default function Home() {
                 ))}
               </div>
               <div className="text-left">
-                <span className="text-xs uppercase tracking-wider text-indigo-400 font-bold flex items-center gap-1.5">
-                  <Radio className="w-3.5 h-3.5 animate-pulse" /> Network Pulse
+                <span className="text-xs uppercase tracking-wider text-red-400 font-bold flex items-center gap-1.5">
+                  <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400" /> Network Pulse
                 </span>
                 <p className="text-sm font-semibold text-white">Live Entertainment Ecosystem</p>
               </div>
@@ -624,11 +624,11 @@ export default function Home() {
                       <div className="space-y-1 text-xs text-zinc-400 mb-5">
                         <div className="flex items-center gap-2 text-zinc-300 font-medium">
                           <Building2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                          <span className="line-clamp-1">{event.restaurant?.restaurantName || 'Exclusive Venue'}</span>
+                          <span className="line-clamp-1">{event.restaurant?.restaurantName || event.restaurant?.restaurant_name || event.restaurant?.user?.name || 'Exclusive Venue'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                          <span className="line-clamp-1">{event.restaurant?.location || 'City Center'}</span>
+                          <span className="line-clamp-1">{event.restaurant?.location || event.restaurant?.address || 'City Center'}</span>
                         </div>
                       </div>
                     </div>

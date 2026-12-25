@@ -1,0 +1,2049 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { 
+  Loader2, CheckCircle2, MapPin, UserPlus, Users, 
+  MessageSquare, Award, Star, Calendar, Mic2, 
+  Coffee, Utensils, Smile, Laptop, Gamepad2, 
+  Camera, Palette, BookOpen, Dumbbell, Plane,
+  BadgeCheck, Heart, X, Flame, ShieldAlert, HeartCrack, Clock, Eye,
+  Sparkles, UtensilsCrossed, Ticket, Building2, Check, ExternalLink,
+  SlidersHorizontal, Filter, UserCircle, ChevronLeft, ChevronRight,
+  Zap, QrCode, Copy, Smartphone, ShieldCheck
+} from 'lucide-react';
+import Link from 'next/link';
+import api from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import confetti from 'canvas-confetti';
+import { QRCodeSVG } from 'qrcode.react';
+
+const INTEREST_CATEGORIES = [
+  { id: 'All', label: 'All Explorers', icon: Users },
+  { id: 'Live Music', label: 'Live Music', icon: Mic2 },
+  { id: 'Coffee', label: 'Coffee', icon: Coffee },
+  { id: 'Food', label: 'Food', icon: Utensils },
+  { id: 'Comedy', label: 'Comedy', icon: Smile },
+  { id: 'Tech', label: 'Tech', icon: Laptop },
+  { id: 'Gaming', label: 'Gaming', icon: Gamepad2 },
+  { id: 'Photography', label: 'Photography', icon: Camera },
+  { id: 'Art', label: 'Art', icon: Palette },
+  { id: 'Books', label: 'Books', icon: BookOpen },
+  { id: 'Fitness', label: 'Fitness', icon: Dumbbell },
+  { id: 'Travel', label: 'Travel', icon: Plane }
+];
+
+const getCosmetics = (id: string) => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = ((hash << 5) - hash) + id.charCodeAt(i);
+    hash |= 0; 
+  }
+  
+  const absHash = Math.abs(hash);
+  
+  const reasons = [
+    "Both enjoy live music",
+    "Both attended similar events",
+    "Looking for networking partners",
+    "Active this evening",
+    "Shared interest in exploring cafes",
+    "Both recently attended a comedy show",
+    "High community engagement",
+    "Similar activity patterns on weekends"
+  ];
+  
+  const activities = [
+    { label: "Active 5m ago", color: "text-emerald-400" },
+    { label: "Going out tonight", color: "text-indigo-400" },
+    { label: "Attending live show", color: "text-amber-400" },
+    { label: "Exploring cafes", color: "text-pink-400" }
+  ];
+  
+  return {
+    reason: reasons[absHash % reasons.length],
+    activity: activities[absHash % activities.length]
+  };
+};
+
+const getInterestIcon = (tag: string) => {
+  const lower = (tag || '').toLowerCase();
+  if (lower.includes('coffee') || lower.includes('cafe')) return Coffee;
+  if (lower.includes('food') || lower.includes('dine') || lower.includes('cook') || lower.includes('eat')) return Utensils;
+  if (lower.includes('music') || lower.includes('sing') || lower.includes('band') || lower.includes('concert')) return Mic2;
+  if (lower.includes('book') || lower.includes('read')) return BookOpen;
+  if (lower.includes('fitness') || lower.includes('gym') || lower.includes('workout') || lower.includes('sport')) return Dumbbell;
+  if (lower.includes('art') || lower.includes('paint') || lower.includes('design')) return Palette;
+  if (lower.includes('photo')) return Camera;
+  if (lower.includes('tech') || lower.includes('code') || lower.includes('program')) return Laptop;
+  if (lower.includes('game') || lower.includes('gaming')) return Gamepad2;
+  if (lower.includes('travel') || lower.includes('trip')) return Plane;
+  if (lower.includes('comedy') || lower.includes('laugh')) return Smile;
+  return Sparkles;
+};
+
+const formatRelativeTime = (dateString?: string) => {
+  if (!dateString) return '';
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return '';
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+};
+
+export default function DiscoverCommunityPage() {
+  const [nearbyPeople, setNearbyPeople] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sentRequests, setSentRequests] = useState<any[]>([]);
+  const [selectedInterest, setSelectedInterest] = useState('All');
+  const [selectedGender, setSelectedGender] = useState('All');
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [viewingProfile, setViewingProfile] = useState<any | null>(null);
+  const [activeTab, setActiveTab] = useState<'discover' | 'sent'>('discover');
+  const [currentPage, setCurrentPage] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const [showLikeLimitModal, setShowLikeLimitModal] = useState(false);
+  const [showGetLikesModal, setShowGetLikesModal] = useState(false);
+  const [getLikesTab, setGetLikesTab] = useState<'upi' | 'restaurants' | 'redeem'>('upi');
+  const [cityVenues, setCityVenues] = useState<any[]>([]);
+  const [loadingVenues, setLoadingVenues] = useState(false);
+  const [voucherCode, setVoucherCode] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemMessage, setRedeemMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // Direct UPI Likes Purchase State
+  const [likePackages, setLikePackages] = useState<any[]>([
+    {
+      id: 'pack_starter',
+      name: 'Starter Spark',
+      likes: 15,
+      durationDays: 7,
+      price: 49,
+      badge: 'Most Affordable',
+      popular: false,
+      perks: ['+15 Extra Likes Daily', '7 Days Duration', 'Instant Activation']
+    },
+    {
+      id: 'pack_popular',
+      name: 'Super Connector',
+      likes: 35,
+      durationDays: 14,
+      price: 99,
+      badge: 'Best Value',
+      popular: true,
+      perks: ['+35 Extra Likes Daily', '14 Days Duration', 'Instant Activation', 'Priority Discovery Boost']
+    },
+    {
+      id: 'pack_pro',
+      name: 'VIP Socialite',
+      likes: 60,
+      durationDays: 30,
+      price: 199,
+      badge: 'Maximum Likes',
+      popular: false,
+      perks: ['+60 Extra Likes Daily', '30 Full Days Duration', 'Instant Activation', 'VIP Discovery Badge']
+    }
+  ]);
+  const [selectedPackage, setSelectedPackage] = useState<any | null>(null);
+  const [upiConfig, setUpiConfig] = useState<{ upiId: string; upiName: string; note: string }>({
+    upiId: 'stagelink@upi',
+    upiName: 'StageLink Live',
+    note: 'StageLink Likes Boost'
+  });
+  const [utrNumber, setUtrNumber] = useState('');
+  const [confirmingUpi, setConfirmingUpi] = useState(false);
+  const [upiSuccessMessage, setUpiSuccessMessage] = useState<string | null>(null);
+  const [upiErrorMessage, setUpiErrorMessage] = useState<string | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [showQrCode, setShowQrCode] = useState(false);
+  const [razorpayConfig, setRazorpayConfig] = useState<{
+    enabled: boolean;
+    isConfigured: boolean;
+    keyId: string | null;
+  }>({
+    enabled: true,
+    isConfigured: false,
+    keyId: null
+  });
+  const [processingRazorpay, setProcessingRazorpay] = useState(false);
+
+  const [swipeStats, setSwipeStats] = useState({
+    likesToday: 0,
+    swipesToday: 0,
+    maxDailyLikes: 15,
+    maxDailySwipes: 50,
+    likesRemaining: 15,
+    swipesRemaining: 50
+  });
+
+  const activeFilterCount = (selectedGender !== 'All' ? 1 : 0) + (selectedInterest !== 'All' ? 1 : 0);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [selectedInterest, selectedGender, activeTab, isMobile]);
+
+  const fetchData = async () => {
+    try {
+      const [nearbyRes, sentRes, statsRes] = await Promise.all([
+        api.get('/engagement/nearby'),
+        api.get('/connections/sent'),
+        api.get('/connections/swipe-stats')
+      ]);
+      setNearbyPeople(nearbyRes.data.people || []);
+      setSentRequests(sentRes.data || []);
+      if (statsRes.data) {
+        setSwipeStats(statsRes.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch data', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCityVenues = async () => {
+    setLoadingVenues(true);
+    try {
+      const res = await api.get('/discovery/venues');
+      setCityVenues(res.data.venues || []);
+    } catch (err) {
+      console.error('Failed to fetch city venues', err);
+    } finally {
+      setLoadingVenues(false);
+    }
+  };
+
+  const fetchLikePackagesAndUpi = async () => {
+    try {
+      const res = await api.get('/connections/like-packages');
+      if (res.data?.packages && res.data.packages.length > 0) {
+        setLikePackages(res.data.packages);
+        const pop = res.data.packages.find((p: any) => p.popular) || res.data.packages[0];
+        setSelectedPackage(pop);
+      }
+      if (res.data?.upi) {
+        setUpiConfig(res.data.upi);
+      }
+      if (res.data?.razorpay) {
+        setRazorpayConfig(res.data.razorpay);
+      }
+    } catch (err) {
+      console.error('Failed to fetch like packages', err);
+    }
+  };
+
+  const handleOpenGetLikes = (tab: 'upi' | 'restaurants' | 'redeem' = 'upi') => {
+    setGetLikesTab(tab);
+    setRedeemMessage(null);
+    setUpiErrorMessage(null);
+    setUpiSuccessMessage(null);
+    setShowGetLikesModal(true);
+    fetchLikePackagesAndUpi();
+    if (tab === 'restaurants') {
+      fetchCityVenues();
+    }
+  };
+
+  const handleCopyUpiId = () => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(upiConfig.upiId);
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    }
+  };
+
+  const handlePasteFromClipboard = async () => {
+    try {
+      if (navigator?.clipboard?.readText) {
+        const text = await navigator.clipboard.readText();
+        const clean = text.replace(/[^a-zA-Z0-9]/g, '').trim();
+        if (clean) {
+          setUtrNumber(clean);
+        } else {
+          setUtrNumber(text.trim());
+        }
+      }
+    } catch (err) {
+      console.error('Clipboard access not granted or unavailable', err);
+    }
+  };
+
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (typeof window === 'undefined') return resolve(false);
+      if ((window as any).Razorpay) {
+        return resolve(true);
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleRazorpayPayment = async () => {
+    const activePack = selectedPackage || likePackages[1] || likePackages[0];
+    if (!activePack) return;
+
+    setProcessingRazorpay(true);
+    setUpiErrorMessage(null);
+    setUpiSuccessMessage(null);
+
+    try {
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded) {
+        setUpiErrorMessage('Could not load Razorpay gateway. Please check your internet connection.');
+        setProcessingRazorpay(false);
+        return;
+      }
+
+      // Create order on backend
+      const orderRes = await api.post('/connections/razorpay/create-order', {
+        packageId: activePack.id
+      });
+
+      const { orderId, amount, currency, keyId, package: pkg, prefill } = orderRes.data;
+
+      const options = {
+        key: keyId,
+        amount: amount,
+        currency: currency || 'INR',
+        name: 'StageLink Live',
+        description: `${pkg.name} (${pkg.likes} extra likes daily)`,
+        order_id: orderId,
+        prefill: prefill || {},
+        theme: {
+          color: '#ec4899'
+        },
+        method: {
+          upi: true,
+          card: true,
+          netbanking: true,
+          wallet: true
+        },
+        handler: async function (response: any) {
+          try {
+            setProcessingRazorpay(true);
+            const verifyRes = await api.post('/connections/razorpay/verify-payment', {
+              packageId: activePack.id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            });
+
+            if (verifyRes.data?.stats) {
+              setSwipeStats(verifyRes.data.stats);
+            }
+            setLimitError(null);
+            setShowLikeLimitModal(false);
+            setUpiSuccessMessage(verifyRes.data.message || `Payment verified! +${pkg.likes} daily likes unlocked!`);
+            confetti({
+              particleCount: 120,
+              spread: 70,
+              origin: { y: 0.5 }
+            });
+            setTimeout(() => {
+              setShowGetLikesModal(false);
+              setUpiSuccessMessage(null);
+            }, 3000);
+          } catch (vErr: any) {
+            setUpiErrorMessage(vErr.response?.data?.message || 'Payment signature verification failed.');
+          } finally {
+            setProcessingRazorpay(false);
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            setProcessingRazorpay(false);
+          }
+        }
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', function (failRes: any) {
+        setUpiErrorMessage(failRes.error?.description || 'Payment was cancelled or failed.');
+        setProcessingRazorpay(false);
+      });
+      rzp.open();
+    } catch (err: any) {
+      console.error('Razorpay checkout error', err);
+      setUpiErrorMessage(err.response?.data?.message || 'Failed to initiate payment.');
+      setProcessingRazorpay(false);
+    }
+  };
+
+  const handleConfirmUpiPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPackage || !utrNumber.trim()) return;
+
+    setConfirmingUpi(true);
+    setUpiErrorMessage(null);
+    setUpiSuccessMessage(null);
+
+    try {
+      const res = await api.post('/connections/buy-likes/upi-confirm', {
+        packageId: selectedPackage.id,
+        utrNumber: utrNumber.trim(),
+        amount: selectedPackage.price
+      });
+
+      if (res.data?.stats) {
+        setSwipeStats(res.data.stats);
+      }
+      setLimitError(null);
+      setShowLikeLimitModal(false);
+      const msg = res.data.message || `Payment verified! +${res.data.purchase?.dailyLikes || selectedPackage.likes} daily likes unlocked!`;
+      setUpiSuccessMessage(msg);
+      setUtrNumber('');
+
+      confetti({
+        particleCount: 130,
+        spread: 80,
+        origin: { y: 0.5 },
+        colors: ['#10b981', '#3b82f6', '#ec4899', '#f59e0b', '#ffffff']
+      });
+
+      setTimeout(() => {
+        setShowGetLikesModal(false);
+        setUpiSuccessMessage(null);
+      }, 3000);
+    } catch (err: any) {
+      console.error('Failed to confirm UPI payment', err);
+      setUpiErrorMessage(
+        err.response?.data?.message || 'Verification failed. Please check the 12-digit UTR and try again.'
+      );
+    } finally {
+      setConfirmingUpi(false);
+    }
+  };
+
+  const handleRedeemCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!voucherCode.trim()) return;
+    setRedeeming(true);
+    setRedeemMessage(null);
+    try {
+      const res = await api.post('/connections/redeem-code', { code: voucherCode.trim() });
+      if (res.data?.stats) {
+        setSwipeStats(res.data.stats);
+      }
+      setLimitError(null);
+      const msg = res.data.message || `Redeemed +${res.data.likesAwarded} extra likes every day for ${res.data.durationDays || 7} days!`;
+      setRedeemMessage({ text: msg, type: 'success' });
+      setVoucherCode('');
+      confetti({
+        particleCount: 120,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+      setTimeout(() => {
+        setShowGetLikesModal(false);
+        setRedeemMessage(null);
+      }, 3000);
+    } catch (err: any) {
+      console.error('Failed to redeem code', err);
+      setRedeemMessage({
+        text: err.response?.data?.message || 'Failed to redeem code. Please check the code and try again.',
+        type: 'error'
+      });
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+    // Auto-open buy likes modal if routed with ?action=buy-likes
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('action') === 'buy-likes') {
+        handleOpenGetLikes('upi');
+      }
+    }
+  }, []);
+
+  const handleSwipeAction = async (targetId: string, action: 'like' | 'dislike') => {
+    setLimitError(null);
+
+    // Client-side quick check for out of likes
+    if (action === 'like' && swipeStats.likesRemaining <= 0) {
+      const errorMsg = "You're out of likes now! Please try again tomorrow!";
+      setLimitError(errorMsg);
+      setShowLikeLimitModal(true);
+      return;
+    }
+
+    // Client-side quick check for out of swipes
+    if (swipeStats.swipesRemaining <= 0) {
+      const errorMsg = "You're out of swipes now! Please try again tomorrow!";
+      setLimitError(errorMsg);
+      return;
+    }
+
+    try {
+      const res = await api.post('/connections/swipe', { targetId, action });
+      if (res.data?.stats) {
+        setSwipeStats(res.data.stats);
+      }
+      if (res.data?.connectionRequest) {
+        setSentRequests(prev => [...prev, res.data.connectionRequest]);
+      }
+      if (action === 'like') {
+        confetti({
+          particleCount: 50,
+          spread: 60,
+          origin: { y: 0.7 },
+          colors: ['#ef4444', '#dc2626', '#ffffff']
+        });
+      }
+      if (viewingProfile && String(viewingProfile._id || viewingProfile.id) === String(targetId)) {
+        setViewingProfile(null);
+      }
+      setNearbyPeople(prev => {
+        const next = prev.filter(p => String(p._id || p.id) !== String(targetId));
+        setCurrentPage(p => Math.max(0, Math.min(p, next.length - 1)));
+        return next;
+      });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || `Failed to ${action} profile`;
+      setLimitError(msg);
+      if (msg.toLowerCase().includes('out of likes') || msg.toLowerCase().includes('like limit')) {
+        setShowLikeLimitModal(true);
+      }
+    }
+  };
+
+  const filteredPeople = nearbyPeople.filter(person => {
+    // Only customer/audience profiles (do not show restaurants, performers, or admins)
+    if (person.role && person.role !== 'customer') return false;
+
+    const personId = String(person._id || person.id);
+    const alreadySent = sentRequests.some(r => 
+      String(r.recipient?._id || r.recipient?.id || r.recipient_id || r.recipient) === personId
+    );
+    if (alreadySent) return false;
+
+    let matchesInterest = true;
+    if (selectedInterest !== 'All') {
+      const combinedTags = [...(person.interests || []), ...(person.lookingFor || [])].map(t => t.toLowerCase());
+      matchesInterest = combinedTags.includes(selectedInterest.toLowerCase());
+    }
+    
+    let matchesGender = true;
+    if (selectedGender !== 'All') {
+      matchesGender = person.gender?.toLowerCase() === selectedGender.toLowerCase();
+    }
+    
+    return matchesInterest && matchesGender;
+  });
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      {/* Top Header Bar */}
+      <div className="flex items-center justify-between gap-4 pt-1">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Discover People
+          </h1>
+          {activeTab === 'discover' && (
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
+              {filteredPeople.length} nearby
+            </span>
+          )}
+        </div>
+
+        {/* Action Controls & Filters */}
+        <div className="flex items-center gap-2">
+          {swipeStats.likesRemaining <= 0 && (
+            <button 
+              type="button"
+              onClick={() => setShowLikeLimitModal(true)}
+              className="bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs font-semibold transition cursor-pointer"
+            >
+              <HeartCrack className="w-3.5 h-3.5 text-rose-400" />
+              <span className="hidden sm:inline">Out of Likes</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => handleOpenGetLikes('upi')}
+            className="bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-lg shadow-pink-900/30 transition cursor-pointer"
+          >
+            <Zap className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
+            <span>Buy Likes</span>
+          </button>
+
+          {activeTab === 'discover' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFilterModal(true)}
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
+                activeFilterCount > 0
+                  ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300 shadow-md shadow-indigo-950/40 ring-1 ring-indigo-500/40'
+                  : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-gradient-to-r from-pink-500 to-indigo-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Segmented Tab Navigation & Status */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="inline-flex p-1 bg-zinc-900/90 border border-zinc-800/80 rounded-2xl backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => setActiveTab('discover')}
+            className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'discover'
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/50'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Discover</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === 'discover' ? 'bg-white/20 text-white font-extrabold' : 'bg-zinc-800 text-zinc-400'}`}>
+              {filteredPeople.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('sent')}
+            className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'sent'
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-950/50'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Sent Requests</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeTab === 'sent' ? 'bg-white/20 text-white font-extrabold' : 'bg-zinc-800 text-zinc-400'}`}>
+              {sentRequests.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Daily Likes Status Badge */}
+        {activeTab === 'discover' && (
+          <button
+            type="button"
+            onClick={() => handleOpenGetLikes('upi')}
+            className="flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900/60 hover:bg-zinc-800/80 border border-zinc-800/80 hover:border-pink-500/30 px-3.5 py-1.5 rounded-full transition cursor-pointer"
+            title="Click to boost your daily likes"
+          >
+            <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-400/20" />
+            <span>
+              Daily Likes: <strong className="text-white">{swipeStats.likesRemaining}</strong> / {swipeStats.maxDailyLikes}
+            </span>
+            <span className="text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/20 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+              <Zap size={10} className="fill-amber-300" /> +Boost
+            </span>
+          </button>
+        )}
+      </div>
+
+      {limitError && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-red-500/15 via-rose-500/10 to-red-500/5 border border-red-500/30 text-red-300 flex items-center justify-between gap-4 shadow-lg shadow-red-950/20 backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0">
+              <HeartCrack className="w-5 h-5 text-red-400 animate-pulse" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-white flex items-center gap-2">
+                <span>You're out of likes now!</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 font-medium">Daily Limit Reached</span>
+              </div>
+              <p className="text-xs text-zinc-300 mt-0.5">Please try again tomorrow or visit a partner restaurant for extra likes!</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button 
+              variant="default" 
+              size="sm" 
+              onClick={() => handleOpenGetLikes('restaurants')} 
+              className="text-xs bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-semibold rounded-xl flex items-center gap-1.5 shadow-md shadow-pink-900/20"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Get Likes
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setShowLikeLimitModal(true)} 
+              className="text-xs border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-200 rounded-xl"
+            >
+              Details
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setLimitError(null)} className="text-zinc-400 hover:text-white hover:bg-zinc-800/60 rounded-xl px-3">
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Active Filter Chips */}
+      {activeTab === 'discover' && activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 flex-wrap -mt-2 animate-in fade-in duration-200">
+          <span className="text-xs text-zinc-500 font-medium">Filtered by:</span>
+          {selectedGender !== 'All' && (
+            <span className="inline-flex items-center gap-1.5 text-xs bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 px-3 py-1 rounded-full">
+              Gender: {selectedGender}
+              <button 
+                onClick={() => setSelectedGender('All')} 
+                className="hover:text-white p-0.5 cursor-pointer"
+                title="Remove gender filter"
+              >
+                <X size={12} />
+              </button>
+            </span>
+          )}
+          {selectedInterest !== 'All' && (
+            <span className="inline-flex items-center gap-1.5 text-xs bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 px-3 py-1 rounded-full">
+              Interest: {selectedInterest}
+              <button 
+                onClick={() => setSelectedInterest('All')} 
+                className="hover:text-white p-0.5 cursor-pointer"
+                title="Remove interest filter"
+              >
+                <X size={12} />
+              </button>
+            </span>
+          )}
+          <button
+            onClick={() => {
+              setSelectedGender('All');
+              setSelectedInterest('All');
+            }}
+            className="text-xs text-zinc-400 hover:text-indigo-400 underline ml-1 cursor-pointer font-medium"
+          >
+            Clear all
+          </button>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div>
+        {activeTab === 'discover' ? (
+          filteredPeople.length > 0 ? (
+            <div className="space-y-6">
+              {(() => {
+                const person = filteredPeople[currentPage] || filteredPeople[0];
+                if (!person) return null;
+
+                const personId = person._id || person.id;
+                const sentReq = sentRequests.find(r => 
+                  String(r.recipient?._id || r.recipient?.id || r.recipient_id || r.recipient) === String(personId)
+                );
+                const isRequested = !!sentReq;
+                const cosmetics = getCosmetics(personId);
+                const stats = person.stats || {
+                  level: 1, repScore: 5.0, eventsAttended: 0, meetupsCompleted: 0, reviewsWritten: 0, isVerified: false
+                };
+
+                return (
+                  <div className="max-w-md mx-auto">
+                    <div className="relative rounded-[32px] bg-gradient-to-b from-zinc-900/90 via-zinc-900/70 to-zinc-950/95 border border-white/10 shadow-2xl backdrop-blur-xl overflow-hidden group transition-all duration-300 hover:border-zinc-700/80">
+                      {/* Ambient Glowing Aura */}
+                      <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-44 bg-gradient-to-b from-indigo-500/25 via-pink-500/15 to-transparent blur-3xl" />
+
+                      {/* Card Top Header: Activity & Verification */}
+                      <div className="relative pt-6 px-6 sm:px-8 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-950/70 border border-white/5 backdrop-blur-md shadow-sm">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />
+                          <span className={cosmetics.activity.color}>{cosmetics.activity.label}</span>
+                        </div>
+
+                        {stats.isVerified && (
+                          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 border border-blue-500/30 text-blue-300">
+                            <BadgeCheck className="w-3.5 h-3.5 text-blue-400" />
+                            <span>Verified</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Body: Avatar, Name, Location */}
+                      <div className="relative px-6 sm:px-8 pt-2 pb-6 flex flex-col items-center text-center">
+                        {/* Avatar */}
+                        <div className="relative mb-3.5 group-hover:scale-105 transition-transform duration-500">
+                          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-violet-600 via-indigo-500 to-pink-500 p-1 shadow-2xl shadow-indigo-950/60">
+                            <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-white text-3xl sm:text-4xl font-black tracking-tight select-none">
+                              {person.name.charAt(0).toUpperCase()}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Name & Demographics */}
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                          {person.name}
+                        </h2>
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-400 mt-1 font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                          <span>{person.city || 'Guwahati'}</span>
+                          <span className="text-zinc-600">•</span>
+                          <span className="text-zinc-300">Approx 2km away</span>
+                        </div>
+
+                        {/* Connection Reason Banner */}
+                        <div className="w-full mt-4 p-3 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 border border-indigo-500/20 text-center text-xs text-indigo-200 flex items-center justify-center gap-2 shadow-inner">
+                          <Sparkles className="w-4 h-4 text-pink-400 shrink-0" />
+                          <span className="font-medium">{cosmetics.reason}</span>
+                        </div>
+
+                        {/* Shared Interests Chips */}
+                        {((person.lookingFor && person.lookingFor.length > 0) || (person.interests && person.interests.length > 0)) && (
+                          <div className="w-full mt-4 text-left">
+                            <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2 text-center">
+                              Shared Interests
+                            </div>
+                            <div className="flex flex-wrap justify-center gap-2">
+                              {Array.from(new Set([...(person.interests || []), ...(person.lookingFor || [])])).slice(0, 5).map((tag: string) => {
+                                const Icon = getInterestIcon(tag);
+                                return (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-zinc-900/90 border border-zinc-700/60 text-zinc-200 shadow-sm"
+                                  >
+                                    <Icon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                    <span>{tag}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Community Highlights */}
+                        <div className="w-full mt-4 pt-3.5 border-t border-zinc-800/60">
+                          <div className="flex items-center justify-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 text-amber-300 px-2.5 py-1 rounded-xl text-xs font-bold">
+                              <Award size={13} className="text-amber-400" />
+                              <span>Lvl {stats.level}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 px-2.5 py-1 rounded-xl text-xs font-bold">
+                              <Star size={13} className="text-yellow-400 fill-yellow-400/40" />
+                              <span>{stats.repScore} Rep</span>
+                            </div>
+                            {stats.eventsAttended > 0 && (
+                              <div className="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-xl text-xs font-medium">
+                                <Calendar size={13} className="text-indigo-400" />
+                                <span>{stats.eventsAttended} Events</span>
+                              </div>
+                            )}
+                            {stats.meetupsCompleted > 0 && (
+                              <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-xl text-xs font-medium">
+                                <Users size={13} className="text-emerald-400" />
+                                <span>{stats.meetupsCompleted} Meetups</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Tactile Action Dock */}
+                      <div className="relative px-6 sm:px-8 py-5 bg-zinc-950/70 border-t border-white/5 flex items-center justify-center gap-4 sm:gap-6">
+                        {!isRequested ? (
+                          <>
+                            {/* Pass Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleSwipeAction(personId, 'dislike')}
+                              className="w-14 h-14 rounded-full border border-zinc-800 bg-zinc-900/90 hover:bg-rose-500/15 hover:border-rose-500/50 text-zinc-400 hover:text-rose-400 transition-all duration-200 flex flex-col items-center justify-center shadow-lg active:scale-90 group cursor-pointer"
+                              title="Pass profile"
+                              aria-label="Pass"
+                            >
+                              <X className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                              <span className="text-[9px] font-semibold tracking-wider text-zinc-500 group-hover:text-rose-400 uppercase mt-0.5">Pass</span>
+                            </button>
+
+                            {/* View Profile Button (Center pill) */}
+                            <button
+                              type="button"
+                              onClick={() => setViewingProfile(person)}
+                              className="h-12 px-5 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 hover:border-indigo-500/50 text-zinc-200 hover:text-white font-semibold text-xs flex items-center gap-2 transition-all duration-200 active:scale-95 shadow-md cursor-pointer"
+                              title="View profile details"
+                            >
+                              <UserCircle className="w-4 h-4 text-indigo-400" />
+                              <span>View Profile</span>
+                            </button>
+
+                            {/* Like Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleSwipeAction(personId, 'like')}
+                              className="w-14 h-14 rounded-full bg-gradient-to-tr from-pink-600 via-rose-500 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white shadow-xl shadow-pink-900/40 hover:shadow-pink-600/50 transition-all duration-200 flex flex-col items-center justify-center active:scale-90 group cursor-pointer"
+                              title="Like and send connection request"
+                              aria-label="Like"
+                            >
+                              <Heart className="w-5 h-5 fill-white/30 group-hover:fill-white group-hover:scale-110 transition-transform" />
+                              <span className="text-[9px] font-bold tracking-wider text-white/90 uppercase mt-0.5">Like</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div className="w-full flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-300 bg-zinc-900/80 px-4 py-2.5 rounded-full border border-zinc-800">
+                              <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+                              <span>Request Sent</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setViewingProfile(person)}
+                              className="px-4 py-2.5 rounded-full bg-zinc-800 text-xs font-semibold text-white hover:bg-zinc-700 transition cursor-pointer"
+                            >
+                              View Profile
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Pagination / Deck Navigation */}
+                    {filteredPeople.length > 1 && (
+                      <div className="flex items-center justify-between gap-3 pt-5 px-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+                          disabled={currentPage === 0}
+                          className="border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 disabled:opacity-30 rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ChevronLeft size={16} />
+                          <span>Previous</span>
+                        </Button>
+
+                        <div className="text-xs font-medium text-zinc-400 px-3 py-1.5 rounded-full bg-zinc-900/60 border border-zinc-800/80">
+                          Profile <strong className="text-white">{currentPage + 1}</strong> of <strong className="text-white">{filteredPeople.length}</strong>
+                        </div>
+
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.min(filteredPeople.length - 1, p + 1))}
+                          disabled={currentPage >= filteredPeople.length - 1}
+                          className="border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 disabled:opacity-30 rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>Next</span>
+                          <ChevronRight size={16} />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            <div className="text-center py-20 flex flex-col items-center bg-zinc-900/30 border border-dashed border-zinc-800 rounded-[28px] max-w-md mx-auto p-8">
+              <div className="w-20 h-20 bg-zinc-800/50 rounded-full flex items-center justify-center mb-5">
+                <Users size={36} className="text-zinc-600" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">No Explorers Found Nearby</h3>
+              <p className="text-xs text-zinc-500 max-w-xs mb-6">
+                Try resetting your filters or checking back soon as more people join the local community.
+              </p>
+              {activeFilterCount > 0 && (
+                <Button
+                  onClick={() => {
+                    setSelectedGender('All');
+                    setSelectedInterest('All');
+                  }}
+                  className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2"
+                >
+                  Reset Filters
+                </Button>
+              )}
+            </div>
+          )
+        ) : (
+          /* Sent Requests Tab */
+          sentRequests.length > 0 ? (
+            <div className="space-y-4">
+              {/* Profile Viewed Status Bar */}
+              {(() => {
+                const total = sentRequests.length;
+                const connectedTotal = sentRequests.filter(r => r.status === 'accepted').length;
+                const viewedTotal = sentRequests.filter(r => (r.isViewed || r.is_viewed) && r.status !== 'accepted').length;
+                const pendingTotal = sentRequests.filter(r => !r.isViewed && !r.is_viewed && r.status === 'pending').length;
+                
+                const viewedOrConnectedTotal = connectedTotal + viewedTotal;
+                const viewPercentage = total > 0 ? Math.round((viewedOrConnectedTotal / total) * 100) : 0;
+                const connectedPct = total > 0 ? (connectedTotal / total) * 100 : 0;
+                const viewedPct = total > 0 ? (viewedTotal / total) * 100 : 0;
+                const pendingPct = total > 0 ? (pendingTotal / total) * 100 : 0;
+
+                return (
+                  <div className="bg-gradient-to-r from-zinc-900/90 via-zinc-900/70 to-zinc-950/90 border border-zinc-800/90 rounded-2xl p-4 shadow-lg backdrop-blur-md space-y-3">
+                    {/* Top Row: Metric & Summary */}
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                          <Eye size={16} className="animate-pulse" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-white tracking-tight block">Profile View Status</span>
+                          <span className="text-[11px] text-zinc-400 block">
+                            Live view & delivery status for your sent requests
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-zinc-400">View Rate:</span>
+                        <span className="font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-lg">
+                          {viewPercentage}%
+                        </span>
+                        <span className="text-zinc-600">•</span>
+                        <span className="text-zinc-300 font-medium">
+                          <strong className="text-white">{viewedOrConnectedTotal}</strong> of {total} Viewed
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Visual Segmented Progress Bar */}
+                    <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden flex p-0.5 border border-zinc-800/80">
+                      {connectedPct > 0 && (
+                        <div 
+                          style={{ width: `${connectedPct}%` }}
+                          className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-sm shadow-emerald-500/50"
+                          title={`${connectedTotal} Connected`}
+                        />
+                      )}
+                      {viewedPct > 0 && (
+                        <div 
+                          style={{ width: `${viewedPct}%` }}
+                          className="h-full bg-cyan-400 rounded-full transition-all duration-500 shadow-sm shadow-cyan-400/50"
+                          title={`${viewedTotal} Profile Viewed`}
+                        />
+                      )}
+                      {pendingPct > 0 && (
+                        <div 
+                          style={{ width: `${pendingPct}%` }}
+                          className="h-full bg-zinc-700/60 rounded-full transition-all duration-500"
+                          title={`${pendingTotal} Awaiting View`}
+                        />
+                      )}
+                    </div>
+
+                    {/* Bottom Status Breakdown Pills */}
+                    <div className="flex items-center gap-2.5 pt-0.5 flex-wrap text-xs">
+                      <div className="flex items-center gap-1.5 text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-xl font-medium">
+                        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                        <span><strong>{viewedTotal}</strong> Profile Viewed</span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-zinc-400 bg-zinc-950/60 border border-zinc-800 px-2.5 py-1 rounded-xl">
+                        <span className="w-2 h-2 rounded-full bg-zinc-600" />
+                        <span><strong>{pendingTotal}</strong> Awaiting View</span>
+                      </div>
+
+                      {connectedTotal > 0 && (
+                        <div className="flex items-center gap-1.5 text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-medium">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                          <span><strong>{connectedTotal}</strong> Connected</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* All Sent Request Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {sentRequests.map((req) => {
+                      const person = req.recipient;
+                      if (!person || (!person._id && !person.id)) return null;
+                      const personId = person._id || person.id;
+                      const stats = person.stats || { level: 1, repScore: 5.0 };
+                      const isViewed = Boolean(req.isViewed || req.is_viewed || req.status === 'accepted');
+                      const viewedTime = req.viewedAt || req.viewed_at;
+
+                      return (
+                        <div 
+                          key={req._id || req.id || personId} 
+                          className="rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-5 flex flex-col justify-between hover:border-zinc-700 transition"
+                        >
+                          {/* Top Row: User Avatar, Info & Actions */}
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 p-0.5 shrink-0">
+                                <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-white text-base font-bold">
+                                  {person.name?.charAt(0).toUpperCase()}
+                                </div>
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <h3 className="font-bold text-white text-sm truncate">{person.name}</h3>
+                                  {stats.isVerified && <BadgeCheck className="w-4 h-4 text-blue-400 shrink-0" />}
+                                </div>
+                                <p className="text-xs text-zinc-400 flex items-center gap-1 mt-0.5 truncate">
+                                  <MapPin size={12} className="text-indigo-400 shrink-0" /> {person.city || 'Guwahati'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {req.status === 'accepted' && (
+                                <Link
+                                  href={`/dashboard/messages?recipientId=${personId}`}
+                                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold hover:from-indigo-500 hover:to-violet-500 transition text-center shadow-md shadow-indigo-950/40"
+                                >
+                                  Chat
+                                </Link>
+                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setViewingProfile(person)}
+                                className="text-xs border-zinc-700 text-zinc-300 hover:bg-zinc-800 rounded-xl px-3 py-1.5 cursor-pointer"
+                              >
+                                Profile
+                              </Button>
+                            </div>
+                          </div>
+
+                          {/* Bottom Row: Status Bar & Progress Bar below each profile */}
+                          <div className="mt-4 pt-3.5 border-t border-zinc-800/80 w-full space-y-2">
+                            {/* Status Bar Header */}
+                            <div className="flex items-center justify-between text-xs">
+                              <div className="flex items-center gap-1.5 font-semibold">
+                                {req.status === 'accepted' ? (
+                                  <span className="text-emerald-400 flex items-center gap-1">
+                                    <CheckCircle2 size={13} /> Connected
+                                  </span>
+                                ) : isViewed ? (
+                                  <span className="text-cyan-300 flex items-center gap-1 animate-pulse">
+                                    <Eye size={13} className="text-cyan-400" /> Profile Viewed
+                                  </span>
+                                ) : (
+                                  <span className="text-zinc-400 flex items-center gap-1">
+                                    <Clock size={13} className="text-zinc-500" /> Request Sent
+                                  </span>
+                                )}
+                              </div>
+
+                              <span className="text-[10px] text-zinc-400 font-mono font-medium">
+                                {req.status === 'accepted' ? 'Step 3 of 3 (100%)' : isViewed ? 'Step 2 of 3 (66%)' : 'Step 1 of 3 (33%)'}
+                              </span>
+                            </div>
+
+                            {/* Visual Progress Bar */}
+                            <div className="h-1.5 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-800/80">
+                              <div
+                                style={{
+                                  width: req.status === 'accepted' ? '100%' : isViewed ? '66%' : '33%',
+                                  transition: 'width 0.5s ease-in-out'
+                                }}
+                                className={`h-full rounded-full ${
+                                  req.status === 'accepted'
+                                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
+                                    : isViewed
+                                    ? 'bg-gradient-to-r from-indigo-500 via-cyan-400 to-cyan-300 shadow-sm shadow-cyan-400/60'
+                                    : 'bg-gradient-to-r from-zinc-600 to-indigo-500/80'
+                                }`}
+                              />
+                            </div>
+
+                            {/* Status Details */}
+                            <div className="flex items-center justify-between text-[10px] text-zinc-500">
+                              <span>
+                                {req.status === 'accepted' ? (
+                                  <span className="text-emerald-400/90 font-medium">Matched & connected! Say hello.</span>
+                                ) : isViewed ? (
+                                  <span className="text-cyan-300 font-medium">
+                                    {viewedTime ? `Viewed ${formatRelativeTime(viewedTime)}` : 'Recipient opened your profile'}
+                                  </span>
+                                ) : (
+                                  <span>Waiting for recipient to check requests</span>
+                                )}
+                              </span>
+
+                              <span className="text-zinc-500 shrink-0 font-medium">
+                                {req.status === 'accepted' ? 'Connected' : isViewed ? 'Viewed' : 'Delivered'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+            <div className="text-center py-20 flex flex-col items-center bg-zinc-900/30 border border-dashed border-zinc-800 rounded-[28px] max-w-md mx-auto p-8">
+              <div className="w-20 h-20 bg-zinc-800/50 rounded-full flex items-center justify-center mb-5">
+                <Users size={36} className="text-zinc-600" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-2">No Sent Requests Yet</h3>
+              <p className="text-xs text-zinc-500 max-w-xs">
+                When you like someone in the Discover tab, your connection requests will show up here.
+              </p>
+            </div>
+          )
+        )}
+      </div>
+
+      {/* Out of Likes Alert Modal */}
+      {showLikeLimitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-zinc-900 border border-zinc-800 max-w-md w-full rounded-3xl p-6 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Ambient Background Glows */}
+            <div className="absolute -top-20 -right-20 w-48 h-48 bg-rose-500/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+
+            <button 
+              type="button"
+              onClick={() => setShowLikeLimitModal(false)}
+              className="absolute top-4 right-4 text-zinc-400 hover:text-white p-2 rounded-full hover:bg-zinc-800 transition"
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="text-center pt-2 flex flex-col items-center">
+              <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mb-4 shadow-inner">
+                <HeartCrack className="w-8 h-8 text-rose-400 animate-pulse" />
+              </div>
+
+              <h3 className="text-2xl font-bold text-white mb-2">You're Out of Likes Now!</h3>
+              <p className="text-sm text-zinc-400 mb-6 leading-relaxed">
+                You've reached your daily like limit. Please try again tomorrow when your daily likes reset!
+              </p>
+
+              <div className="w-full bg-zinc-950/60 border border-zinc-800/80 rounded-2xl p-4 mb-6 text-left">
+                <div className="flex justify-between items-center text-xs text-zinc-400 mb-2">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Clock size={13} className="text-rose-400" /> Daily Likes Status
+                  </span>
+                  <span className="font-bold text-rose-400">
+                    Limit Reached
+                  </span>
+                </div>
+                <div className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-rose-500 to-pink-500 rounded-full w-full" />
+                </div>
+                <div className="flex justify-between items-center mt-3 text-[11px] text-zinc-500">
+                  <span>Daily quota exhausted</span>
+                  <span className="text-zinc-400 font-medium">Refreshes at midnight</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 w-full">
+                <Button
+                  onClick={() => {
+                    setShowLikeLimitModal(false);
+                    handleOpenGetLikes('upi');
+                  }}
+                  className="w-full py-5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-semibold transition shadow-lg shadow-pink-900/20 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Zap className="w-4 h-4 text-amber-300" />
+                  Buy Likes / Instant Boost
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowLikeLimitModal(false);
+                    setActiveTab('sent');
+                  }}
+                  className="w-full py-5 rounded-xl border-zinc-700 bg-zinc-800/50 hover:bg-zinc-800 text-zinc-200"
+                >
+                  Sent Requests
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Get Extra Likes Modal */}
+      {showGetLikesModal && (() => {
+        const activePack = selectedPackage || likePackages[1] || likePackages[0];
+        const amountToPay = activePack?.price || 49;
+        const cleanUpiId = (upiConfig.upiId || '').trim();
+        const cleanUpiName = (upiConfig.upiName || 'StageLink Live').trim();
+
+        // Standard NPCI UPI URI
+        const upiLink = `upi://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(cleanUpiName)}&am=${amountToPay}&cu=INR&tn=${encodeURIComponent(`StageLink ${activePack?.name || 'Boost'}`)}`;
+        const gpayLink = `upi://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(cleanUpiName)}&am=${amountToPay}&cu=INR&tn=${encodeURIComponent(`StageLink ${activePack?.name || 'Boost'}`)}`;
+        const phonepeLink = `phonepe://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(cleanUpiName)}&am=${amountToPay}&cu=INR&tn=${encodeURIComponent(`StageLink ${activePack?.name || 'Boost'}`)}`;
+        const paytmLink = `paytmmp://pay?pa=${encodeURIComponent(cleanUpiId)}&pn=${encodeURIComponent(cleanUpiName)}&am=${amountToPay}&cu=INR&tn=${encodeURIComponent(`StageLink ${activePack?.name || 'Boost'}`)}`;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200">
+            <div className="bg-gradient-to-b from-zinc-900 via-zinc-900 to-zinc-950 border border-white/10 max-w-xl w-full rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+              {/* Ambient Background Glows */}
+              <div className="absolute -top-24 -right-24 w-56 h-56 bg-pink-500/20 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-24 -left-24 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+
+              <button 
+                type="button"
+                onClick={() => setShowGetLikesModal(false)}
+                className="absolute top-4 right-4 text-zinc-400 hover:text-white p-2 rounded-full hover:bg-zinc-800 transition z-10 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+
+              {/* Modal Header */}
+              <div className="flex items-center gap-3 border-b border-zinc-800/80 pb-4 mb-4 shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500/20 to-indigo-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400 shrink-0">
+                  <Zap className="w-6 h-6 text-amber-300 animate-pulse" />
+                </div>
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                    Boost Your Daily Likes
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400">
+                      Instant Unlock
+                    </span>
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    Get extra connection likes daily via Direct UPI or partner restaurants.
+                  </p>
+                </div>
+              </div>
+
+              {/* Modal Tabs */}
+              <div className="flex border-b border-zinc-800 mb-4 gap-4 sm:gap-6 text-xs sm:text-sm font-semibold shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setGetLikesTab('upi')}
+                  className={`pb-2.5 transition border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    getLikesTab === 'upi'
+                      ? 'border-pink-500 text-pink-400'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <Zap size={15} className="text-amber-400" />
+                  Instant UPI Boost
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGetLikesTab('restaurants')}
+                  className={`pb-2.5 transition border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    getLikesTab === 'restaurants'
+                      ? 'border-pink-500 text-pink-400'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <UtensilsCrossed size={15} />
+                  Restaurants
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGetLikesTab('redeem')}
+                  className={`pb-2.5 transition border-b-2 flex items-center gap-1.5 cursor-pointer ${
+                    getLikesTab === 'redeem'
+                      ? 'border-pink-500 text-pink-400'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  <Ticket size={15} />
+                  Redeem Code
+                </button>
+              </div>
+
+              {/* Tab 1: Direct UPI Instant Boost */}
+              {getLikesTab === 'upi' && (
+                <div className="overflow-y-auto pr-1 space-y-4 flex-1">
+                  {/* Step 1: Package Selection */}
+                  <div>
+                    <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block mb-2">
+                      1. Choose Your Likes Boost Pack
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {likePackages.map((pkg) => {
+                        const isSelected = (selectedPackage?.id || likePackages[1]?.id) === pkg.id;
+                        return (
+                          <div
+                            key={pkg.id}
+                            onClick={() => setSelectedPackage(pkg)}
+                            className={`relative rounded-2xl p-3 border transition-all cursor-pointer flex flex-col justify-between ${
+                              isSelected
+                                ? 'bg-gradient-to-b from-pink-500/15 to-indigo-500/15 border-pink-500/60 shadow-lg shadow-pink-950/30'
+                                : 'bg-zinc-950/60 border-zinc-800/90 hover:border-zinc-700'
+                            }`}
+                          >
+                            {pkg.badge && (
+                              <span className={`absolute -top-2 right-2 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                                pkg.popular 
+                                  ? 'bg-gradient-to-r from-amber-500 to-pink-500 text-zinc-950' 
+                                  : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
+                              }`}>
+                                {pkg.badge}
+                              </span>
+                            )}
+                            <div>
+                              <div className="text-xs font-bold text-white mb-0.5">{pkg.name}</div>
+                              <div className="flex items-baseline gap-1 my-1">
+                                <span className="text-lg font-black text-white">₹{pkg.price}</span>
+                                <span className="text-[10px] text-zinc-400">/ {pkg.durationDays}d</span>
+                              </div>
+                              <div className="text-[11px] font-bold text-pink-300 flex items-center gap-1">
+                                <Heart size={11} className="fill-pink-400 text-pink-400" />
+                                +{pkg.likes} Likes Daily
+                              </div>
+                            </div>
+                            <div className="mt-2 pt-2 border-t border-zinc-800/80 flex items-center justify-between text-[10px]">
+                              <span className="text-zinc-400">{pkg.durationDays} Days</span>
+                              {isSelected ? (
+                                <span className="text-emerald-400 font-bold flex items-center gap-1">
+                                  <Check size={12} /> Selected
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500">Tap to select</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Step 2: Instant Verified Razorpay Checkout */}
+                  <div className="bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-pink-950/40 border border-blue-500/40 rounded-2xl p-4 space-y-3 shadow-xl relative overflow-hidden">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-black text-xs">
+                          ⚡
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                            Bank-Verified Instant Auto-Unlock
+                            <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                              Instant
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-zinc-400">
+                            Pay ₹{amountToPay} via Dynamic QR, Google Pay, PhonePe, Paytm, Cards or Netbanking
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="button"
+                      disabled={processingRazorpay}
+                      onClick={handleRazorpayPayment}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-pink-600 hover:from-blue-500 hover:to-pink-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-pink-950/40 transition flex items-center justify-center gap-2 cursor-pointer border border-white/20"
+                    >
+                      {processingRazorpay ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" /> Verifying with Gateway...
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-4 h-4 fill-amber-300 text-amber-300" /> Pay ₹{amountToPay} & Auto-Unlock Likes
+                        </>
+                      )}
+                    </Button>
+
+                    <div className="flex items-center justify-center gap-2 text-[10px] text-zinc-400">
+                      <ShieldCheck size={12} className="text-emerald-400" />
+                      <span>100% Secure NPCI & RBI Certified Payment Gateway</span>
+                    </div>
+                  </div>
+
+                  {/* Fallback Direct UPI Transfer */}
+                  <div className="bg-zinc-950/70 border border-zinc-800/90 rounded-2xl p-3.5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                        <Smartphone size={14} className="text-indigo-400" />
+                        <span>Or Direct UPI Transfer (Manual UTR)</span>
+                      </div>
+                      <span className="text-[10px] text-zinc-400">Requires UTR</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <a
+                        href={phonepeLink}
+                        className="py-2.5 px-3 rounded-xl bg-purple-900/30 border border-purple-500/40 hover:bg-purple-900/50 text-purple-200 text-xs font-bold flex items-center justify-center gap-1.5 transition text-center shadow-sm"
+                      >
+                        <span>PhonePe</span>
+                      </a>
+                      <a
+                        href={gpayLink}
+                        className="py-2.5 px-3 rounded-xl bg-blue-900/30 border border-blue-500/40 hover:bg-blue-900/50 text-blue-200 text-xs font-bold flex items-center justify-center gap-1.5 transition text-center shadow-sm"
+                      >
+                        <span>Google Pay</span>
+                      </a>
+                      <a
+                        href={paytmLink}
+                        className="py-2.5 px-3 rounded-xl bg-cyan-900/30 border border-cyan-500/40 hover:bg-cyan-900/50 text-cyan-200 text-xs font-bold flex items-center justify-center gap-1.5 transition text-center shadow-sm"
+                      >
+                        <span>Paytm</span>
+                      </a>
+                      <a
+                        href={upiLink}
+                        className="py-2.5 px-3 rounded-xl bg-emerald-900/30 border border-emerald-500/40 hover:bg-emerald-900/50 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition text-center shadow-sm"
+                      >
+                        <Zap size={12} className="text-emerald-400" />
+                        <span>Any UPI</span>
+                      </a>
+                    </div>
+
+                    {/* Direct UPI ID & QR Code Toggle */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-xs">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <span className="text-zinc-400 text-[11px]">UPI ID:</span>
+                        <code className="text-[11px] font-mono text-zinc-200 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                          {upiConfig.upiId}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={handleCopyUpiId}
+                          className="text-pink-400 hover:text-pink-300 p-1 rounded hover:bg-zinc-800 transition cursor-pointer"
+                          title="Copy UPI ID"
+                        >
+                          {copiedUpi ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowQrCode(!showQrCode)}
+                        className="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <QrCode size={13} />
+                        <span>{showQrCode ? 'Hide QR Code' : 'Show QR Code'}</span>
+                      </button>
+                    </div>
+
+                    {/* QR Code view */}
+                    {showQrCode && (
+                      <div className="pt-2 flex flex-col items-center justify-center text-center animate-in fade-in duration-200">
+                        <div className="p-3 bg-white rounded-2xl shadow-xl inline-block border-2 border-zinc-200">
+                          <QRCodeSVG 
+                            value={upiLink} 
+                            size={180} 
+                            level="M" 
+                            includeMargin={true}
+                            className="mx-auto" 
+                          />
+                        </div>
+                        <p className="text-[11px] font-semibold text-zinc-300 mt-2">
+                          Scan with Google Pay, PhonePe, Paytm or BHIM to pay ₹{amountToPay}
+                        </p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">
+                          Payee: <span className="text-zinc-400 font-mono">{cleanUpiId}</span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Step 3: Enter UTR Reference Number */}
+                  <form onSubmit={handleConfirmUpiPayment} className="space-y-3">
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
+                          3. Enter UPI Ref / UTR No. (Instant Unlock)
+                        </label>
+                        <span className="text-[10px] text-zinc-500">From payment receipt</span>
+                      </div>
+
+                      <div className="relative flex items-center">
+                        <input
+                          type="text"
+                          placeholder="e.g. 429812345678 (12-digit UTR)"
+                          value={utrNumber}
+                          onChange={(e) => setUtrNumber(e.target.value.trim())}
+                          className="w-full text-left font-mono font-bold text-sm py-3 pl-3.5 pr-20 rounded-xl bg-zinc-950 border border-zinc-700 text-white placeholder-zinc-600 focus:border-pink-500 focus:outline-none"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={handlePasteFromClipboard}
+                          className="absolute right-2 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <Copy size={11} />
+                          <span>Paste</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {upiSuccessMessage && (
+                      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in">
+                        <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+                        <span>{upiSuccessMessage}</span>
+                      </div>
+                    )}
+
+                    {upiErrorMessage && (
+                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2 animate-in fade-in">
+                        <ShieldAlert size={16} className="text-red-400 shrink-0" />
+                        <span>{upiErrorMessage}</span>
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      disabled={confirmingUpi || !utrNumber.trim()}
+                      className="w-full py-5 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-bold text-sm shadow-xl shadow-pink-900/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      {confirmingUpi ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Verifying & Unlocking Likes...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-4 h-4 text-amber-300" />
+                          <span>Unlock +{activePack.likes} Daily Likes Instantly</span>
+                        </>
+                      )}
+                    </Button>
+
+                    <div className="flex items-center justify-center gap-3 text-[10px] text-zinc-500 pt-1">
+                      <span className="flex items-center gap-1">
+                        <ShieldCheck size={12} className="text-emerald-400" /> 100% Direct Bank Transfer
+                      </span>
+                      <span>•</span>
+                      <span>Zero Gateway Fees</span>
+                      <span>•</span>
+                      <span>Instant Activation</span>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Tab 2: Partner Restaurants */}
+              {getLikesTab === 'restaurants' && (
+                <div className="space-y-4 max-h-[50vh] overflow-y-auto pr-1 flex-1">
+                  <div className="bg-pink-500/10 border border-pink-500/20 rounded-2xl p-3.5 text-xs text-pink-300 flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-pink-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-white block font-semibold mb-0.5">How it works:</strong>
+                      Visit any partner restaurant listed below. Upon paying your bill, provide your registered StageLink phone number to the manager. You will receive a code that increases your daily like quota every single day for the full validity duration!
+                    </div>
+                  </div>
+
+                  {loadingVenues ? (
+                    <div className="flex justify-center py-12">
+                      <Loader2 className="w-7 h-7 animate-spin text-pink-500" />
+                    </div>
+                  ) : cityVenues.length === 0 ? (
+                    <div className="text-center py-12 text-zinc-500 text-sm bg-zinc-950/50 rounded-2xl border border-dashed border-zinc-800">
+                      No partner restaurants found yet. Check back soon!
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {cityVenues.map((venue) => (
+                        <div
+                          key={venue._id}
+                          className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-zinc-700 transition"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-white text-base">{venue.restaurantName}</span>
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">
+                                Partner
+                              </span>
+                            </div>
+                            <p className="text-xs text-zinc-400 flex items-center gap-1">
+                              <MapPin size={12} className="text-zinc-500" /> {venue.address}
+                            </p>
+                            {venue.cuisine && venue.cuisine.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5 pt-1">
+                                {venue.cuisine.slice(0, 3).map((c: string) => (
+                                  <span key={c} className="text-[10px] bg-zinc-900 border border-zinc-800 text-zinc-300 px-2 py-0.5 rounded-md">
+                                    {c}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setGetLikesTab('redeem')}
+                            className="rounded-xl bg-pink-600/20 border border-pink-500/30 hover:bg-pink-600/30 text-pink-300 text-xs font-semibold shrink-0 cursor-pointer"
+                          >
+                            Have a bill? Redeem
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Tab 3: Redeem Code */}
+              {getLikesTab === 'redeem' && (
+                <div className="space-y-5 py-2 overflow-y-auto pr-1 flex-1">
+                  <div className="text-center space-y-1">
+                    <h4 className="text-lg font-bold text-white">Enter Your Restaurant Bill Code</h4>
+                    <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+                      Enter the code given by the restaurant manager after verifying your registered StageLink phone number.
+                    </p>
+                  </div>
+
+                  {redeemMessage && (
+                    <div className={`p-4 rounded-2xl border flex items-center gap-3 animate-in fade-in ${
+                      redeemMessage.type === 'success'
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                        : 'bg-red-500/10 border-red-500/30 text-red-300'
+                    }`}>
+                      {redeemMessage.type === 'success' ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                      ) : (
+                        <ShieldAlert className="w-5 h-5 text-red-400 shrink-0" />
+                      )}
+                      <span className="text-xs font-medium">{redeemMessage.text}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleRedeemCode} className="space-y-4">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="e.g. STG-3210-0903-1250-ABC"
+                        value={voucherCode}
+                        onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                        className="w-full text-center tracking-wider font-mono font-bold text-lg py-3.5 px-4 rounded-2xl bg-zinc-950 border border-zinc-700 text-white placeholder-zinc-600 focus:border-pink-500 focus:outline-none uppercase"
+                        required
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={redeeming || !voucherCode.trim()}
+                      className="w-full py-6 rounded-2xl bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-bold text-base shadow-xl shadow-pink-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {redeeming ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Validating Voucher...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-5 h-5" />
+                          Redeem Likes
+                        </>
+                      )}
+                    </Button>
+                  </form>
+
+                  <p className="text-[11px] text-zinc-500 text-center">
+                    Vouchers are tied to your registered account phone and can be redeemed once.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Filter Modal */}
+      {showFilterModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-zinc-900 border border-zinc-800 max-w-lg w-full rounded-3xl p-6 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+            {/* Ambient Background Glows */}
+            <div className="absolute -top-20 -right-20 w-48 h-48 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4 mb-5 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+                  <SlidersHorizontal className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white">Filter Explorers</h3>
+                  <p className="text-xs text-zinc-400">Discover people matching your preferences</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilterModal(false)}
+                className="text-zinc-400 hover:text-white p-2 rounded-full hover:bg-zinc-800 transition cursor-pointer"
+                aria-label="Close filters"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Filter Content */}
+            <div className="space-y-6 overflow-y-auto pr-1 flex-1">
+              {/* Gender Filter */}
+              <div>
+                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-3">
+                  Gender
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {['All', 'Male', 'Female', 'Other'].map((gender) => {
+                    const isSelected = selectedGender === gender;
+                    return (
+                      <button
+                        key={gender}
+                        type="button"
+                        onClick={() => setSelectedGender(gender)}
+                        className={`py-2.5 px-3 text-xs font-semibold rounded-xl border transition-all text-center cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-900/30'
+                            : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-white'
+                        }`}
+                      >
+                        {gender}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Interests Filter */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block">
+                    Interest Category
+                  </label>
+                  {selectedInterest !== 'All' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedInterest('All')}
+                      className="text-xs text-indigo-400 hover:underline cursor-pointer"
+                    >
+                      Reset to All
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {INTEREST_CATEGORIES.map((category) => {
+                    const Icon = category.icon;
+                    const isSelected = selectedInterest === category.id;
+                    return (
+                      <button
+                        key={category.id}
+                        type="button"
+                        onClick={() => setSelectedInterest(category.id)}
+                        className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-900/30'
+                            : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-white'
+                        }`}
+                      >
+                        <Icon size={16} className={isSelected ? 'text-white' : 'text-zinc-400 shrink-0'} />
+                        <span className="text-xs font-medium truncate">{category.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-zinc-800/80 pt-4 mt-5 shrink-0 gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setSelectedGender('All');
+                  setSelectedInterest('All');
+                }}
+                disabled={activeFilterCount === 0}
+                className="text-xs text-zinc-400 hover:text-white disabled:opacity-30"
+              >
+                Reset All
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => setShowFilterModal(false)}
+                className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-indigo-950/40 cursor-pointer"
+              >
+                Apply Filters ({filteredPeople.length} results)
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Detail Modal */}
+      {viewingProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-gradient-to-b from-zinc-900 via-zinc-900 to-zinc-950 border border-white/10 max-w-md w-full rounded-3xl p-6 shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+            {/* Ambient background glow */}
+            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-36 bg-gradient-to-b from-indigo-500/25 via-pink-500/15 to-transparent blur-3xl pointer-events-none" />
+
+            {/* Close button */}
+            <button 
+              type="button"
+              onClick={() => setViewingProfile(null)}
+              className="absolute top-4 right-4 text-zinc-400 hover:text-white p-2 rounded-full hover:bg-zinc-800 transition z-10 cursor-pointer"
+              aria-label="Close profile"
+            >
+              <X size={18} />
+            </button>
+
+            {/* Modal Scrollable Body */}
+            <div className="overflow-y-auto pr-1 space-y-6 pt-2">
+              {/* Hero Header */}
+              <div className="flex flex-col items-center text-center">
+                <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-violet-600 via-indigo-500 to-pink-500 p-1 shadow-xl mb-3">
+                  <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-white text-3xl font-black">
+                    {viewingProfile.name?.charAt(0).toUpperCase()}
+                  </div>
+                </div>
+                <h3 className="text-2xl font-black text-white flex items-center gap-2">
+                  {viewingProfile.name}
+                  {viewingProfile.stats?.isVerified && (
+                    <BadgeCheck className="w-5 h-5 text-blue-400" />
+                  )}
+                </h3>
+                <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-1 font-medium">
+                  <MapPin size={13} className="text-indigo-400" /> {viewingProfile.city || 'Guwahati'} • Approx 2km away
+                </p>
+                {viewingProfile.gender && (
+                  <span className="text-[11px] font-semibold text-zinc-400 bg-zinc-800/60 border border-zinc-700/60 px-2.5 py-0.5 rounded-full mt-2 capitalize">
+                    {viewingProfile.gender}
+                  </span>
+                )}
+              </div>
+
+              {/* Connection Spark */}
+              {(() => {
+                const cosmetics = getCosmetics(viewingProfile._id || '');
+                return (
+                  <div className="p-3.5 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 border border-indigo-500/20 text-center text-xs text-indigo-200 flex items-center justify-center gap-2">
+                    <Sparkles className="w-4 h-4 text-pink-400 shrink-0" />
+                    <span>{cosmetics.reason}</span>
+                  </div>
+                );
+              })()}
+
+              {/* Interests & Looking For */}
+              {((viewingProfile.interests && viewingProfile.interests.length > 0) || (viewingProfile.lookingFor && viewingProfile.lookingFor.length > 0)) && (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                    Interests & Vibes
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(new Set([...(viewingProfile.interests || []), ...(viewingProfile.lookingFor || [])])).map((tag: string) => {
+                      const Icon = getInterestIcon(tag);
+                      return (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-700/80 text-zinc-200"
+                        >
+                          <Icon className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>{tag}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Community Score Details */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                  Community Profile & Trust
+                </h4>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex items-center gap-2.5">
+                    <Award className="w-5 h-5 text-amber-400 shrink-0" />
+                    <div>
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">Community Level</div>
+                      <div className="text-sm font-extrabold text-white">Lvl {viewingProfile.stats?.level || 1} Explorer</div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex items-center gap-2.5">
+                    <Star className="w-5 h-5 text-yellow-400 fill-yellow-400/30 shrink-0" />
+                    <div>
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">Reputation</div>
+                      <div className="text-sm font-extrabold text-white">{viewingProfile.stats?.repScore || 5.0} / 5.0</div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex items-center gap-2.5">
+                    <Calendar className="w-5 h-5 text-indigo-400 shrink-0" />
+                    <div>
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">Events</div>
+                      <div className="text-sm font-extrabold text-white">{viewingProfile.stats?.eventsAttended || 0} Attended</div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex items-center gap-2.5">
+                    <Users className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <div>
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">Meetups</div>
+                      <div className="text-sm font-extrabold text-white">{viewingProfile.stats?.meetupsCompleted || 0} Completed</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="pt-4 border-t border-zinc-800/80 mt-4 flex items-center gap-3">
+              {sentRequests.some(r => r.recipient?._id === viewingProfile._id || r.recipient === viewingProfile._id) ? (
+                <div className="w-full flex items-center justify-center gap-2 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-semibold text-zinc-300">
+                  <CheckCircle2 size={16} className="text-indigo-400" />
+                  <span>Connection Request Sent</span>
+                </div>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      handleSwipeAction(viewingProfile._id, 'dislike');
+                      setViewingProfile(null);
+                    }}
+                    className="flex-1 py-5 rounded-2xl border-zinc-700 bg-zinc-900/60 hover:bg-rose-500/10 hover:border-rose-500/40 text-zinc-300 hover:text-rose-400 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <X size={16} />
+                    <span>Pass</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      handleSwipeAction(viewingProfile._id, 'like');
+                      setViewingProfile(null);
+                    }}
+                    className="flex-1 py-5 rounded-2xl bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-pink-900/30 cursor-pointer"
+                  >
+                    <Heart size={16} className="fill-white/30" />
+                    <span>Like & Connect</span>
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

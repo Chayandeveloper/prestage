@@ -74,7 +74,7 @@ export const requestNotificationPermission = async (): Promise<string | null> =>
     if (!firebaseAppInstance) return null;
 
     // Always register/update service worker with latest configuration to bypass stale caches
-    const swUrl = `/firebase-messaging-sw.js?v=4&apiKey=${encodeURIComponent(firebaseConfig.apiKey || '')}&projectId=${encodeURIComponent(firebaseConfig.projectId || '')}&messagingSenderId=${encodeURIComponent(firebaseConfig.messagingSenderId || '')}&appId=${encodeURIComponent(firebaseConfig.appId || '')}`;
+    const swUrl = `/firebase-messaging-sw.js?v=5&apiKey=${encodeURIComponent(firebaseConfig.apiKey || '')}&projectId=${encodeURIComponent(firebaseConfig.projectId || '')}&messagingSenderId=${encodeURIComponent(firebaseConfig.messagingSenderId || '')}&appId=${encodeURIComponent(firebaseConfig.appId || '')}`;
     
     const swRegistration = await navigator.serviceWorker.register(swUrl, { scope: '/' });
     try {

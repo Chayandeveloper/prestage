@@ -1,6 +1,4 @@
 // Firebase Cloud Messaging Service Worker
-importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js');
 
 // Ensure service worker activates immediately
 self.addEventListener('install', () => {
@@ -10,6 +8,14 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
+
+// Try to safely load Firebase Compat libraries with error catching
+try {
+  importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js');
+} catch (err) {
+  console.warn('[firebase-messaging-sw.js] Offline or blocked loading Firebase external scripts:', err);
+}
 
 // Config parameters passed via URL query or fallback to default project config
 const urlParams = new URLSearchParams(location.search);
@@ -51,42 +57,46 @@ async function isConversationOpenAndFocused(conversationId) {
   return false;
 }
 
-// Initialize Firebase in Service Worker
+// Initialize Firebase in Service Worker if library loaded successfully
 try {
-  if (!firebase.apps || !firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const messaging = firebase.messaging();
-
-  messaging.onBackgroundMessage(async (payload) => {
-    console.log('[firebase-messaging-sw.js] Received background message:', payload);
-    const data = payload.data || {};
-    const conversationId = data.conversationId;
-
-    // Do NOT show notification if user is currently looking at this conversation
-    if (conversationId && (await isConversationOpenAndFocused(conversationId))) {
-      console.log('[firebase-messaging-sw.js] Suppressed notification for active conversation:', conversationId);
-      return;
+  if (typeof firebase !== 'undefined' && firebase.apps) {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
     }
+    if (typeof firebase.messaging === 'function') {
+      const messaging = firebase.messaging();
 
-    const title = payload.notification?.title || data.senderName || 'StageLink Message';
-    const body = payload.notification?.body || data.messageText || 'You have a new message';
-    const icon = payload.notification?.icon || '/favicon.ico';
+      messaging.onBackgroundMessage(async (payload) => {
+        console.log('[firebase-messaging-sw.js] Received background message:', payload);
+        const data = payload.data || {};
+        const conversationId = data.conversationId;
 
-    self.registration.showNotification(title, {
-      body,
-      icon,
-      badge: '/favicon.ico',
-      vibrate: [200, 100, 200],
-      requireInteraction: true,
-      tag: conversationId ? `chat_${conversationId}` : 'stagelink_push',
-      renotify: true,
-      data: {
-        url: data.click_action || '/dashboard/messages',
-        conversationId: data.conversationId,
-      },
-    });
-  });
+        // Do NOT show notification if user is currently looking at this conversation
+        if (conversationId && (await isConversationOpenAndFocused(conversationId))) {
+          console.log('[firebase-messaging-sw.js] Suppressed notification for active conversation:', conversationId);
+          return;
+        }
+
+        const title = payload.notification?.title || data.senderName || 'StageLink Message';
+        const body = payload.notification?.body || data.messageText || 'You have a new message';
+        const icon = payload.notification?.icon || '/favicon.ico';
+
+        self.registration.showNotification(title, {
+          body,
+          icon,
+          badge: '/favicon.ico',
+          vibrate: [200, 100, 200],
+          requireInteraction: true,
+          tag: conversationId ? `chat_${conversationId}` : 'stagelink_push',
+          renotify: true,
+          data: {
+            url: data.click_action || '/dashboard/messages',
+            conversationId: data.conversationId,
+          },
+        });
+      });
+    }
+  }
 } catch (err) {
   console.warn('[firebase-messaging-sw.js] Init error:', err);
 }
@@ -125,7 +135,7 @@ self.addEventListener('push', (event) => {
           },
         });
       } catch (e) {
-        // Handled by onBackgroundMessage
+        // Handled gracefully
       }
     })()
   );

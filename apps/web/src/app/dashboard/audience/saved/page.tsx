@@ -69,10 +69,10 @@ export default function SavedEventsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {savedEvents.map((event: any) => {
-            const venueName = event.restaurant?.restaurantName || 'Unknown Venue';
-            const location = event.restaurant?.location || '';
-            const performerName = event.performer?.displayName || null;
-            const image = event.coverImage || 'https://images.unsplash.com/photo-1516280440502-613fb25db5cd?w=500&q=80';
+            const venueName = event.restaurant?.restaurantName || event.restaurant?.restaurant_name || event.restaurant?.user?.name || 'Unknown Venue';
+            const location = event.restaurant?.location || event.restaurant?.address || '';
+            const performerName = event.performer?.displayName || event.performer?.display_name || event.performer?.user?.name || null;
+            const image = event.coverImage || event.cover_image || 'https://images.unsplash.com/photo-1516280440502-613fb25db5cd?w=500&q=80';
             const price = event.ticketPrice ? `₹${event.ticketPrice}` : 'Free Entry';
 
             return (

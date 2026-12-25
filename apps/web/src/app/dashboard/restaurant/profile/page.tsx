@@ -7,6 +7,7 @@ import api from '@/lib/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
+import { StateCitySelector } from '@/components/ui/StateCitySelector';
 
 interface Table {
   _id: string;
@@ -25,6 +26,7 @@ export default function VenueProfilePage() {
     description: '',
     address: '',
     city: '',
+    state: '',
     contactDetails: '',
     logo: ''
   });
@@ -54,7 +56,8 @@ export default function VenueProfilePage() {
             restaurantName: profileRes.data.restaurantName || '',
             description: profileRes.data.description || profileRes.data.cuisine?.join(', ') || '',
             address: profileRes.data.address || '',
-            city: profileRes.data.user?.city || '',
+            city: profileRes.data.city || profileRes.data.user?.city || '',
+            state: profileRes.data.state || profileRes.data.user?.state || '',
             contactDetails: profileRes.data.contactDetails || '',
             logo: profileRes.data.logo || ''
           });
@@ -331,9 +334,9 @@ export default function VenueProfilePage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1">Location / Address</label>
+              <label className="block text-sm font-medium text-zinc-300 mb-1">Street Address</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <MapPin size={16} className="text-zinc-500" />
@@ -343,31 +346,14 @@ export default function VenueProfilePage() {
                   name="address"
                   value={profileData.address || ''}
                   onChange={handleProfileChange}
-                  placeholder="Not specified"
-                  className="w-full rounded-md border border-zinc-700 bg-zinc-800/50 pl-10 pr-3 py-2 text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1">City</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <MapPin size={16} className="text-zinc-500" />
-                </div>
-                <input
-                  type="text"
-                  name="city"
-                  value={profileData.city || ''}
-                  onChange={handleProfileChange}
-                  placeholder="e.g. Bhubaneswar"
+                  placeholder="Street / Area / Landmark"
                   className="w-full rounded-md border border-zinc-700 bg-zinc-800/50 pl-10 pr-3 py-2 text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
             
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1">Phone</label>
+              <label className="block text-sm font-medium text-zinc-300 mb-1">Contact Phone</label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <Phone size={16} className="text-zinc-500" />
@@ -377,11 +363,21 @@ export default function VenueProfilePage() {
                   name="contactDetails"
                   value={profileData.contactDetails || ''}
                   onChange={handleProfileChange}
-                  placeholder="Not specified"
+                  placeholder="Contact phone number"
                   className="w-full rounded-md border border-zinc-700 bg-zinc-800/50 pl-10 pr-3 py-2 text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
+          </div>
+
+          <div className="pt-2">
+            <StateCitySelector
+              stateValue={profileData.state}
+              cityValue={profileData.city}
+              onStateChange={(s) => setProfileData(p => ({ ...p, state: s }))}
+              onCityChange={(c) => setProfileData(p => ({ ...p, city: c }))}
+              autoDetectOnMount={true}
+            />
           </div>
         </div>
       </div>

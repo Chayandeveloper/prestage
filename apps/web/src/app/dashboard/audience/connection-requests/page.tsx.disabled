@@ -1,0 +1,459 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { 
+  Loader2, Check, X, MapPin, Eye, Clock, CheckCircle2, 
+  Send, UserPlus, Users, MessageSquare, ArrowRight, Sparkles 
+} from 'lucide-react';
+import api from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+
+const formatRelativeTime = (dateString?: string) => {
+  if (!dateString) return '';
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return '';
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+};
+
+export default function ConnectionsPage() {
+  const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
+  const [requests, setRequests] = useState<any[]>([]);
+  const [sentRequests, setSentRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  const fetchData = async () => {
+    try {
+      const [pendingRes, sentRes] = await Promise.allSettled([
+        api.get('/connections/pending'),
+        api.get('/connections/sent')
+      ]);
+
+      if (pendingRes.status === 'fulfilled') setRequests(pendingRes.value.data || []);
+      if (sentRes.status === 'fulfilled') setSentRequests(sentRes.value.data || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleAccept = async (requesterId: string) => {
+    try {
+      await api.post('/connections/accept', { requesterId });
+      router.push(`/dashboard/messages?recipientId=${requesterId}`);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleReject = async (requesterId: string) => {
+    try {
+      await api.post('/connections/reject', { requesterId });
+      fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+      </div>
+    );
+  }
+
+  const viewedSentCount = sentRequests.filter(r => r.isViewed || r.is_viewed || r.status === 'accepted').length;
+  const pendingSentCount = sentRequests.filter(r => !r.isViewed && !r.is_viewed && r.status === 'pending').length;
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white tracking-tight">Connection Hub</h1>
+          <p className="text-zinc-400 text-sm mt-1">
+            Manage incoming requests and track whether your profile got viewed by sent contacts.
+          </p>
+        </div>
+
+        <Link href="/dashboard/audience/people-nearby">
+          <Button size="sm" className="bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white rounded-xl text-xs font-semibold px-4 h-9 shadow-md">
+            <UserPlus size={14} className="mr-1.5" />
+            Find New People
+          </Button>
+        </Link>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 p-1.5 bg-zinc-900/80 border border-zinc-800 rounded-2xl w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveTab('received')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            activeTab === 'received'
+              ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-950/50'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <UserPlus size={14} />
+          <span>Received Requests</span>
+          <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+            activeTab === 'received' ? 'bg-white/20 text-white font-extrabold' : 'bg-zinc-800 text-zinc-400'
+          }`}>
+            {requests.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('sent')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            activeTab === 'sent'
+              ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-950/50'
+              : 'text-zinc-400 hover:text-white'
+          }`}
+        >
+          <Send size={14} />
+          <span>Sent Requests</span>
+          <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+            activeTab === 'sent' ? 'bg-white/20 text-white font-extrabold' : 'bg-zinc-800 text-zinc-400'
+          }`}>
+            {sentRequests.length}
+          </span>
+          {viewedSentCount > 0 && (
+            <span className="text-[10px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.2 rounded-full font-bold flex items-center gap-1">
+              <Eye size={10} /> {viewedSentCount} viewed
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* TAB 1: RECEIVED REQUESTS */}
+      {activeTab === 'received' && (
+        requests.length === 0 ? (
+          <div className="bg-zinc-900/40 border border-dashed border-zinc-800 rounded-3xl p-12 text-center max-w-lg mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-zinc-800/50 flex items-center justify-center text-zinc-500 mx-auto mb-4">
+              <Users size={28} />
+            </div>
+            <h3 className="text-base font-bold text-white mb-1">No Pending Requests</h3>
+            <p className="text-xs text-zinc-400 max-w-sm mx-auto mb-5">
+              You don't have any pending requests. Start exploring nearby fans or attending shows to connect!
+            </p>
+            <Link href="/dashboard/audience/people-nearby">
+              <Button size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold px-4">
+                Explore Community
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {requests.map((request) => {
+              const requester = request.requester;
+              const requesterId = requester?._id || requester?.id || request.requester_id;
+              if (!requester) return null;
+
+              return (
+                <div key={request._id || request.id} className="bg-zinc-900/80 border border-zinc-800 p-5 rounded-3xl flex flex-col justify-between hover:border-zinc-700 transition">
+                  <div>
+                    <div className="flex items-center space-x-4 mb-4">
+                      <div className="h-12 w-12 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white text-lg font-bold shadow-inner">
+                        {requester?.name?.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-white text-base">{requester?.name}</h3>
+                        <p className="text-xs text-zinc-400 flex items-center">
+                          <MapPin size={12} className="mr-1 text-indigo-400" /> {requester?.city || 'Local Explorer'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {requester?.lookingFor && requester.lookingFor.length > 0 && (
+                      <div className="mb-3">
+                        <p className="text-[10px] text-zinc-500 mb-1 font-bold uppercase tracking-wider">Looking For</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {requester.lookingFor.map((tag: string) => (
+                            <Badge key={tag} variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700/60 text-xs">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {requester?.interests && requester.interests.length > 0 && (
+                      <div className="mb-4">
+                        <p className="text-[10px] text-zinc-500 mb-1 font-bold uppercase tracking-wider">Interests</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {requester.interests.map((tag: string) => (
+                            <Badge key={tag} variant="outline" className="border-indigo-500/30 text-indigo-300 bg-indigo-500/10 text-xs">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-3 mt-4 pt-4 border-t border-zinc-800/60">
+                    <Button 
+                      onClick={() => handleAccept(requesterId)}
+                      className="flex-1 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-950/40"
+                    >
+                      <Check className="mr-1.5 h-4 w-4" /> Accept
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => handleReject(requesterId)}
+                      className="flex-1 border-rose-500/20 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 rounded-xl text-xs"
+                    >
+                      <X className="mr-1.5 h-4 w-4" /> Reject
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {/* TAB 2: SENT REQUESTS (WITH PROFILE VIEWED TRACKING) */}
+      {activeTab === 'sent' && (
+        sentRequests.length === 0 ? (
+          <div className="bg-zinc-900/40 border border-dashed border-zinc-800 rounded-3xl p-12 text-center max-w-lg mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-zinc-800/50 flex items-center justify-center text-zinc-500 mx-auto mb-4">
+              <Send size={28} />
+            </div>
+            <h3 className="text-base font-bold text-white mb-1">No Sent Requests Yet</h3>
+            <p className="text-xs text-zinc-400 max-w-sm mx-auto mb-5">
+              When you like someone in the discover feed or send a connection request, you can see here if they've opened your profile!
+            </p>
+            <Link href="/dashboard/audience/people-nearby">
+              <Button size="sm" className="bg-gradient-to-r from-pink-600 to-indigo-600 text-white rounded-xl text-xs font-semibold px-4">
+                Discover People Nearby
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Profile Viewed Status Bar */}
+            {(() => {
+              const total = sentRequests.length;
+              const connectedTotal = sentRequests.filter(r => r.status === 'accepted').length;
+              const viewedTotal = sentRequests.filter(r => (r.isViewed || r.is_viewed) && r.status !== 'accepted').length;
+              const pendingTotal = sentRequests.filter(r => !r.isViewed && !r.is_viewed && r.status === 'pending').length;
+              
+              const viewedOrConnectedTotal = connectedTotal + viewedTotal;
+              const viewPercentage = total > 0 ? Math.round((viewedOrConnectedTotal / total) * 100) : 0;
+              const connectedPct = total > 0 ? (connectedTotal / total) * 100 : 0;
+              const viewedPct = total > 0 ? (viewedTotal / total) * 100 : 0;
+              const pendingPct = total > 0 ? (pendingTotal / total) * 100 : 0;
+
+              return (
+                <div className="bg-gradient-to-r from-zinc-900/90 via-zinc-900/70 to-zinc-950/90 border border-zinc-800/90 rounded-2xl p-4 shadow-lg backdrop-blur-md space-y-3">
+                  {/* Top Row: Metric & Summary */}
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                        <Eye size={16} className="animate-pulse" />
+                      </div>
+                      <div>
+                        <span className="text-xs font-bold text-white tracking-tight block">Profile View Status</span>
+                        <span className="text-[11px] text-zinc-400 block">
+                          Live view & delivery status for your sent requests
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-zinc-400">View Rate:</span>
+                      <span className="font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-lg">
+                        {viewPercentage}%
+                      </span>
+                      <span className="text-zinc-600">•</span>
+                      <span className="text-zinc-300 font-medium">
+                        <strong className="text-white">{viewedOrConnectedTotal}</strong> of {total} Viewed
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Visual Segmented Progress Bar */}
+                  <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden flex p-0.5 border border-zinc-800/80">
+                    {connectedPct > 0 && (
+                      <div 
+                        style={{ width: `${connectedPct}%` }}
+                        className="h-full bg-emerald-500 rounded-full transition-all duration-500 shadow-sm shadow-emerald-500/50"
+                        title={`${connectedTotal} Connected`}
+                      />
+                    )}
+                    {viewedPct > 0 && (
+                      <div 
+                        style={{ width: `${viewedPct}%` }}
+                        className="h-full bg-cyan-400 rounded-full transition-all duration-500 shadow-sm shadow-cyan-400/50"
+                        title={`${viewedTotal} Profile Viewed`}
+                      />
+                    )}
+                    {pendingPct > 0 && (
+                      <div 
+                        style={{ width: `${pendingPct}%` }}
+                        className="h-full bg-zinc-700/60 rounded-full transition-all duration-500"
+                        title={`${pendingTotal} Awaiting View`}
+                      />
+                    )}
+                  </div>
+
+                  {/* Bottom Status Breakdown Pills */}
+                  <div className="flex items-center gap-2.5 pt-0.5 flex-wrap text-xs">
+                    <div className="flex items-center gap-1.5 text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-1 rounded-xl font-medium">
+                      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                      <span><strong>{viewedTotal}</strong> Profile Viewed</span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-zinc-400 bg-zinc-950/60 border border-zinc-800 px-2.5 py-1 rounded-xl">
+                      <span className="w-2 h-2 rounded-full bg-zinc-600" />
+                      <span><strong>{pendingTotal}</strong> Awaiting View</span>
+                    </div>
+
+                    {connectedTotal > 0 && (
+                      <div className="flex items-center gap-1.5 text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-medium">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        <span><strong>{connectedTotal}</strong> Connected</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* List */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sentRequests.map((req) => {
+                    const recipient = req.recipient;
+                    if (!recipient || (!recipient._id && !recipient.id)) return null;
+                    const recipientId = recipient._id || recipient.id;
+                    const isViewed = Boolean(req.isViewed || req.is_viewed || req.status === 'accepted');
+                    const viewedTime = req.viewedAt || req.viewed_at;
+                    return (
+                      <div
+                        key={req._id || req.id || recipientId}
+                        className="bg-zinc-900/80 border border-zinc-800 p-5 rounded-3xl flex flex-col justify-between hover:border-zinc-700 transition"
+                      >
+                        {/* Top Row: User details & actions */}
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-pink-500 via-rose-500 to-indigo-500 p-0.5 shrink-0">
+                              <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-white text-base font-bold">
+                                {recipient.name?.charAt(0).toUpperCase()}
+                              </div>
+                            </div>
+
+                            <div className="min-w-0">
+                              <h3 className="font-bold text-white text-sm truncate">{recipient.name}</h3>
+                              <p className="text-xs text-zinc-400 flex items-center gap-1 mt-0.5 truncate">
+                                <MapPin size={12} className="text-pink-400 shrink-0" /> {recipient.city || 'Guwahati'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {req.status === 'accepted' && (
+                            <Link
+                              href={`/dashboard/messages?recipientId=${recipientId}`}
+                              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-bold hover:from-indigo-500 hover:to-violet-500 transition text-center shadow-md shrink-0"
+                            >
+                              Chat
+                            </Link>
+                          )}
+                        </div>
+
+                        {/* Bottom Row: Status Bar & Progress Bar below each profile */}
+                        <div className="mt-4 pt-3.5 border-t border-zinc-800/80 w-full space-y-2">
+                          {/* Status Bar Header */}
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-1.5 font-semibold">
+                              {req.status === 'accepted' ? (
+                                <span className="text-emerald-400 flex items-center gap-1">
+                                  <CheckCircle2 size={13} /> Connected
+                                </span>
+                              ) : isViewed ? (
+                                <span className="text-cyan-300 flex items-center gap-1 animate-pulse">
+                                  <Eye size={13} className="text-cyan-400" /> Profile Viewed
+                                </span>
+                              ) : (
+                                <span className="text-zinc-400 flex items-center gap-1">
+                                  <Clock size={13} className="text-zinc-500" /> Request Sent
+                                </span>
+                              )}
+                            </div>
+
+                            <span className="text-[10px] text-zinc-400 font-mono font-medium">
+                              {req.status === 'accepted' ? 'Step 3 of 3 (100%)' : isViewed ? 'Step 2 of 3 (66%)' : 'Step 1 of 3 (33%)'}
+                            </span>
+                          </div>
+
+                          {/* Visual Progress Bar */}
+                          <div className="h-1.5 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-800/80">
+                            <div
+                              style={{
+                                width: req.status === 'accepted' ? '100%' : isViewed ? '66%' : '33%',
+                                transition: 'width 0.5s ease-in-out'
+                              }}
+                              className={`h-full rounded-full ${
+                                req.status === 'accepted'
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
+                                  : isViewed
+                                  ? 'bg-gradient-to-r from-indigo-500 via-cyan-400 to-cyan-300 shadow-sm shadow-cyan-400/60'
+                                  : 'bg-gradient-to-r from-zinc-600 to-indigo-500/80'
+                              }`}
+                            />
+                          </div>
+
+                          {/* Status Details */}
+                          <div className="flex items-center justify-between text-[10px] text-zinc-500">
+                            <span>
+                              {req.status === 'accepted' ? (
+                                <span className="text-emerald-400/90 font-medium">Matched & connected! Say hello.</span>
+                              ) : isViewed ? (
+                                <span className="text-cyan-300 font-medium">
+                                  {viewedTime ? `Viewed ${formatRelativeTime(viewedTime)}` : 'Recipient opened your profile'}
+                                </span>
+                              ) : (
+                                <span>Waiting for recipient to check requests</span>
+                              )}
+                            </span>
+
+                            <span className="text-zinc-500 shrink-0 font-medium">
+                              {req.status === 'accepted' ? 'Connected' : isViewed ? 'Viewed' : 'Delivered'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      );
+    }

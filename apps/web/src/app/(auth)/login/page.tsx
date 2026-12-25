@@ -9,6 +9,14 @@ import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
 import { requestNotificationPermission } from '@/lib/firebase';
 
+const DEMO_ACCOUNTS = [
+  { label: 'Customer 1', email: 'customer@stagelink.com', password: 'password123' },
+  { label: 'Customer 2', email: 'customer2@stagelink.com', password: 'password123' },
+  { label: 'Performer', email: 'performer@stagelink.com', password: 'password123' },
+  { label: 'Venue', email: 'restaurant@stagelink.com', password: 'password123' },
+  { label: 'Admin', email: 'admin@stagelink.com', password: 'password123' },
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -48,6 +56,23 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLogin = async (demoEmail: string, demoPassword: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setLoading(true);
+    setError('');
+    try {
+      const { data } = await api.post('/auth/login', { email: demoEmail, password: demoPassword });
+      setAuth(data, data.token);
+      redirectUser(data.role);
+    } catch (err: any) {
+      const resData = err.response?.data;
+      setError(resData?.message || 'Demo login failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -71,7 +96,6 @@ export default function LoginPage() {
 
       redirectUser(data.role);
     } catch (err: any) {
-      console.error('LOGIN ERROR:', err);
       const resData = err.response?.data;
       
       if (resData?.requiresVerification) {
@@ -220,6 +244,30 @@ export default function LoginPage() {
                 </Button>
               </div>
             </form>
+
+            {/* Quick Demo Login */}
+            <div className="mt-6 pt-5 border-t border-[#101010]/15">
+              <p className="text-xs font-bold uppercase tracking-wider text-center text-[#101010]/70 mb-3">
+                Quick Demo Login
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleDemoLogin(acc.email, acc.password)}
+                    className="flex flex-col items-center justify-center rounded-xl border border-[#101010]/20 bg-[#101010] px-3 py-2.5 text-[#E6D5BD] hover:bg-[#D5360C] hover:border-[#D5360C] transition-all cursor-pointer disabled:opacity-60"
+                  >
+                    <span className="text-xs font-bold">{acc.label}</span>
+                    <span className="text-[10px] opacity-75 truncate max-w-full">{acc.email}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[11px] text-center text-[#101010]/60">
+                Password for all demo accounts: <span className="font-mono font-semibold text-[#101010]">password123</span>
+              </p>
+            </div>
             
             <div className="mt-6 text-center text-sm text-zinc-400">
               Don't have an account?{' '}

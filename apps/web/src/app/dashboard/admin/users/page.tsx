@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Trash2, Edit, Save, X, KeyRound } from 'lucide-react';
+import { Loader2, Trash2, Edit, Save, X, KeyRound, Heart, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 
@@ -128,7 +129,13 @@ export default function AdminUsersPage() {
                         className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-white text-sm"
                       />
                     ) : (
-                      <span className="text-white font-medium">{user.name}</span>
+                      <Link 
+                        href={`/dashboard/admin/users/${user._id || user.id}`}
+                        className="text-white hover:text-pink-400 font-bold transition flex items-center gap-1.5 group"
+                      >
+                        <span>{user.name}</span>
+                        <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 text-pink-400 transition" />
+                      </Link>
                     )}
                   </td>
                   <td className="p-4">
@@ -199,11 +206,22 @@ export default function AdminUsersPage() {
                         </Button>
                       </div>
                     ) : (
-                      <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="icon" onClick={() => handleEdit(user)} className="h-8 w-8 text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10">
+                      <div className="flex justify-end items-center gap-2">
+                        <Link href={`/dashboard/admin/users/${user._id || user.id}`}>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-8 px-2.5 rounded-xl border-pink-500/30 bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 hover:text-white text-xs font-bold gap-1.5 transition cursor-pointer"
+                            title="View Realtime Likes & Manage User"
+                          >
+                            <Heart size={13} className="fill-pink-400/30 text-pink-400" />
+                            <span>Likes & Details</span>
+                          </Button>
+                        </Link>
+                        <Button variant="outline" size="icon" onClick={() => handleEdit(user)} className="h-8 w-8 text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 cursor-pointer" title="Quick Edit">
                           <Edit size={14} />
                         </Button>
-                        <Button variant="outline" size="icon" onClick={() => handleDelete(user._id)} className="h-8 w-8 text-red-400 border-red-500/30 hover:bg-red-500/10" disabled={user.role === 'admin'}>
+                        <Button variant="outline" size="icon" onClick={() => handleDelete(user._id)} className="h-8 w-8 text-red-400 border-red-500/30 hover:bg-red-500/10 cursor-pointer" disabled={user.role === 'admin'} title="Delete User">
                           <Trash2 size={14} />
                         </Button>
                       </div>

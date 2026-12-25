@@ -14,7 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { user, token, logout } = useAuthStore();
-  const { activeConversation, connectSocket } = useChatStore();
+  const { activeConversation } = useChatStore();
   const [isMounted, setIsMounted] = useState(false);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   const [showFirstTimeModal, setShowFirstTimeModal] = useState(false);
@@ -32,8 +32,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setIsMounted(true);
 
     if (user && token) {
-      connectSocket(token);
-
       if (typeof window !== 'undefined' && 'Notification' in window) {
         if (Notification.permission === 'default') {
           setShowNotificationPrompt(true);
@@ -118,12 +116,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isVenue = user?.role === 'restaurant' || pathname.includes('/dashboard/restaurant');
   const audienceNav = [
     { label: 'Home', href: '/dashboard/audience', icon: LayoutDashboard },
+    { label: "Who's Going Out?", href: '/dashboard/audience/plans', icon: CalendarCheck },
     { label: 'Tonight Near Me', href: '/dashboard/audience/events', icon: Music },
     { label: 'Saved Events', href: '/dashboard/audience/saved', icon: Star },
-    { label: 'My Reservations', href: '/dashboard/audience/reservations', icon: Calendar },
+    // Temporarily disabled: Table Reservations
+    // { label: 'My Reservations', href: '/dashboard/audience/reservations', icon: Calendar },
     { label: 'Meetups', href: '/dashboard/audience/meetups', icon: Users },
-    { label: 'Connection Requests', href: '/dashboard/audience/connection-requests', icon: UserPlus },
-    { label: 'People Nearby', href: '/dashboard/audience/people-nearby', icon: MapPin },
+    // Temporarily disabled: Connection Requests & People Nearby
+    // { label: 'Connection Requests', href: '/dashboard/audience/connection-requests', icon: UserPlus },
+    // { label: 'People Nearby', href: '/dashboard/audience/people-nearby', icon: MapPin },
     { label: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
     { label: 'Profile', href: '/dashboard/audience/profile', icon: UserCircle },
   ];
@@ -131,6 +132,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const adminNav = [
     { label: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
     { label: 'Manage Users', href: '/dashboard/admin/users', icon: Users },
+    { label: 'Customer Plans', href: '/dashboard/admin/plans', icon: CalendarCheck },
     { label: 'Manage Ads', href: '/dashboard/admin/ads', icon: Image },
     { label: 'System Settings', href: '/dashboard/admin/settings', icon: Settings },
   ];
@@ -151,7 +153,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { label: 'Local Performers', href: '/dashboard/restaurant/performers', icon: MapPin },
     { label: 'Applications', href: '/dashboard/restaurant/applications', icon: Users },
     { label: 'Events', href: '/dashboard/restaurant/events', icon: Calendar },
-    { label: 'Table Bookings', href: '/dashboard/restaurant/tables-booking', icon: ReceiptText },
+    // Temporarily disabled: Table Bookings
+    // { label: 'Table Bookings', href: '/dashboard/restaurant/tables-booking', icon: ReceiptText },
     { label: 'Customer Like Codes', href: '/dashboard/restaurant/like-codes', icon: HeartHandshake },
     { label: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
     { label: 'Payment Settings', href: '/dashboard/restaurant/payment-settings', icon: Settings },
@@ -160,7 +163,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const audienceBottomNav = [
     { label: 'Home', href: '/dashboard/audience', icon: Home },
-    { label: 'Local', href: '/dashboard/audience/people-nearby', icon: MapPin },
+    { label: 'Plans', href: '/dashboard/audience/plans', icon: CalendarCheck },
     { label: 'Tonight', href: '/dashboard/audience/events', icon: Music },
     { label: 'Messages', href: '/dashboard/messages', icon: MessageSquare },
     { label: 'Profile', href: '/dashboard/audience/profile', icon: UserCircle },
@@ -168,7 +171,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const venueBottomNav = [
     { label: 'Home', href: '/dashboard/restaurant', icon: Home },
-    { label: 'Bookings', href: '/dashboard/restaurant/tables-booking', icon: ReceiptText },
+    { label: 'Events', href: '/dashboard/restaurant/events', icon: Calendar },
     { label: 'Application', href: '/dashboard/restaurant/applications', icon: Users },
     { label: 'Performers', href: '/dashboard/restaurant/performers', icon: MapPin },
     { label: 'Profile', href: '/dashboard/restaurant/profile', icon: Store },
@@ -189,50 +192,51 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const roleTitle = isAdmin ? 'Admin Panel' : isPerformer ? 'Artist Hub' : isAudience ? 'Audience' : 'Venue Hub';
 
   return (
-    <div className={`flex bg-zinc-950 relative ${
-      isMessagesPage 
-        ? isChatActiveOnMobile 
-          ? 'h-[100dvh] md:h-[calc(100dvh-4rem)] w-full' 
-          : 'h-[calc(100dvh-4rem)] w-full'
-        : 'min-h-[calc(100vh-4rem)]'
-    }`}>
+    <>
+      <div className={`flex bg-black/40 relative ${
+        isMessagesPage 
+          ? isChatActiveOnMobile 
+            ? 'h-[100dvh] md:h-[calc(100dvh-4rem)] w-full' 
+            : 'h-[calc(100dvh-4rem)] w-full'
+          : 'min-h-[calc(100vh-4rem)]'
+      }`}>
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && !isAudience && !isVenue && !isPerformer && (
         <div 
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden" 
+          className="fixed inset-0 bg-black/70 z-40 lg:hidden backdrop-blur-sm" 
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 ease-in-out border-r border-zinc-800 bg-zinc-900 flex flex-col lg:relative lg:translate-x-0 ${
+      {/* Sidebar — #101010 Obsidian Anchor (30% contrast) with #D5360C active pill (10% accent) */}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 ease-in-out border-r border-[#E6D5BD]/15 bg-[#101010] flex flex-col lg:relative lg:translate-x-0 ${
         isSidebarOpen && !isAudience && !isVenue && !isPerformer ? 'translate-x-0' : '-translate-x-full'
-      } lg:bg-zinc-900/50`}>
+      } lg:bg-[#101010] shadow-xl shadow-[#101010]/20`}>
         <div className="p-6 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-white tracking-tight">
+          <h2 className="text-xl font-extrabold text-[#E6D5BD] tracking-tight">
             {roleTitle}
           </h2>
-          <button 
+          <button
             suppressHydrationWarning={true}
-            className="lg:hidden text-zinc-400 hover:text-white"
+            className="lg:hidden text-[#E6D5BD]/70 hover:text-[#D5360C]"
             onClick={() => setIsSidebarOpen(false)}
           >
             <X size={24} />
           </button>
         </div>
-        
-        <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
+
+        <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
             return (
               <Link key={item.href} href={item.href} onClick={() => setIsSidebarOpen(false)}>
-                <div className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-colors ${
-                  isActive 
-                    ? 'bg-indigo-500/10 text-indigo-400 font-medium' 
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+                <div className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all ${
+                  isActive
+                    ? 'bg-[#D5360C] text-[#F4EAD9] font-bold shadow-md'
+                    : 'text-[#E6D5BD]/80 hover:text-[#E6D5BD] hover:bg-[#E6D5BD]/10'
                 }`}>
-                  <Icon size={20} />
+                  <Icon size={20} className={isActive ? 'text-[#F4EAD9]' : 'text-[#E6D5BD]/65'} />
                   <span>{item.label}</span>
                 </div>
               </Link>
@@ -240,14 +244,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </nav>
 
-        <div className="p-4 border-t border-zinc-800 space-y-2">
-          <Button variant="ghost" className="w-full justify-start text-zinc-400 hover:text-white hover:bg-zinc-800/50">
+        <div className="p-4 border-t border-[#E6D5BD]/15 space-y-2">
+          <Button variant="ghost" className="w-full justify-start text-[#E6D5BD]/80 hover:text-[#E6D5BD] hover:bg-[#E6D5BD]/10">
             <Settings className="mr-3 h-5 w-5" />
             Settings
           </Button>
-          <Button 
-            variant="ghost" 
-            className="w-full justify-start text-red-400 hover:text-red-300 hover:bg-red-500/10"
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-[#D5360C] font-semibold hover:text-[#F4EAD9] hover:bg-[#D5360C]"
             onClick={async () => {
               await removeNotificationToken();
               logout();
@@ -387,11 +391,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {children}
         </div>
       </main>
+      </div>
 
-      {/* Mobile Bottom Navigation (Instagram Style) */}
+      {/* Mobile Bottom Navigation (Standard App Style - Pinned to Viewport Bottom) */}
       {(isAudience || isVenue || isPerformer) && !(pathname === '/dashboard/messages' && activeConversation) && (
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-zinc-950/80 backdrop-blur-md px-4 py-2 pb-3">
-          <div className="flex items-center justify-around h-12">
+        <nav
+          aria-label="Mobile Navigation Bar"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] border-t border-[#E6D5BD]/15 bg-[#101010]/98 backdrop-blur-2xl px-3 py-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,16,16,0.28)]"
+        >
+          <div className="flex items-center justify-around h-12 max-w-md mx-auto">
             {(isAudience ? audienceBottomNav : isVenue ? venueBottomNav : performerBottomNav).map((item) => {
               const Icon = item.icon;
               const isActive = isAudience
@@ -421,12 +429,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   : pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href)));
               
               return (
-                <Link key={item.href} href={item.href} className="flex-1 flex flex-col items-center justify-center">
+                <Link key={item.href} href={item.href} className="flex-1 flex flex-col items-center justify-center py-1">
                   <div className={`flex flex-col items-center gap-1 transition-all duration-200 ${
-                    isActive ? 'text-indigo-400 font-semibold scale-105' : 'text-zinc-400 hover:text-zinc-200'
+                    isActive
+                      ? 'text-[#D5360C] font-extrabold scale-105'
+                      : 'text-[#E6D5BD]/65 hover:text-[#E6D5BD]'
                   }`}>
-                    <Icon size={20} className={isActive ? 'text-indigo-400 animate-pulse' : 'text-zinc-400'} />
-                    <span className="text-[10px] tracking-tight">{item.label}</span>
+                    <Icon size={20} className={isActive ? 'text-[#D5360C] stroke-[2.4]' : 'text-[#E6D5BD]/65'} />
+                    <span className="text-[10px] tracking-[0.06em] font-semibold">{item.label}</span>
                   </div>
                 </Link>
               );
@@ -434,6 +444,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </nav>
       )}
-    </div>
+    </>
   );
 }

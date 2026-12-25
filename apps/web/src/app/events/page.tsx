@@ -106,23 +106,23 @@ export default function EventsPage() {
             <input
               suppressHydrationWarning={true}
               type="text"
-              className="w-full rounded-full border border-zinc-700 bg-zinc-800/50 pl-10 pr-4 py-2 text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full rounded-full border border-zinc-800 bg-zinc-950 pl-10 pr-4 py-2 text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               placeholder="Search genres, artists..."
             />
           </div>
           
-          <div className="bg-zinc-800/50 p-1 rounded-lg border border-zinc-700 flex">
+          <div className="bg-zinc-950 p-1 rounded-lg border border-zinc-800 flex">
             <button
               suppressHydrationWarning={true}
               onClick={() => setViewMode('list')}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-zinc-700 text-white shadow' : 'text-zinc-400 hover:text-white'}`}
+              className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-emerald-600 text-white shadow shadow-emerald-950/50' : 'text-zinc-400 hover:text-white'}`}
             >
               <ListIcon size={18} />
             </button>
             <button
               suppressHydrationWarning={true}
               onClick={() => setViewMode('map')}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'map' ? 'bg-zinc-700 text-white shadow' : 'text-zinc-400 hover:text-white'}`}
+              className={`p-2 rounded-md transition-colors ${viewMode === 'map' ? 'bg-emerald-600 text-white shadow shadow-emerald-950/50' : 'text-zinc-400 hover:text-white'}`}
             >
               <MapIcon size={18} />
             </button>
@@ -131,8 +131,8 @@ export default function EventsPage() {
       </div>
 
       {viewMode === 'map' ? (
-        <div className="w-full h-[600px] bg-zinc-900 border border-zinc-800 rounded-2xl flex flex-col items-center justify-center text-zinc-500">
-          <MapIcon size={64} className="mb-4 opacity-50" />
+        <div className="w-full h-[600px] bg-zinc-950 border border-emerald-500/20 rounded-2xl flex flex-col items-center justify-center text-zinc-500">
+          <MapIcon size={64} className="mb-4 opacity-50 text-emerald-500/40" />
           <p className="text-xl font-medium text-white mb-2">Map View</p>
           <p className="max-w-md text-center text-sm">
             Google Maps API integration placeholder. In a production environment, this will render a dynamic map with pins for all live events.
@@ -147,17 +147,17 @@ export default function EventsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {liveEvents.map((event) => {
-            const performerName = event.performer?.displayName || event.performer?.user?.name || 'Various Artists';
-            const venueName = event.restaurant?.restaurantName || 'Unknown Venue';
-            const location = event.restaurant?.location || 'Unknown Location';
+            const performerName = event.performer?.displayName || event.performer?.display_name || event.performer?.user?.name || 'Various Artists';
+            const venueName = event.restaurant?.restaurantName || event.restaurant?.restaurant_name || event.restaurant?.user?.name || 'Unknown Venue';
+            const location = event.restaurant?.location || event.restaurant?.address || 'Unknown Location';
             const price = event.ticketPrice ? `$${event.ticketPrice}` : 'Free Entry';
-            const image = event.coverImage || 'https://images.unsplash.com/photo-1516280440502-613fb25db5cd?w=500&q=80';
+            const image = event.coverImage || event.cover_image || 'https://images.unsplash.com/photo-1516280440502-613fb25db5cd?w=500&q=80';
             
             return (
-            <div key={event._id} className="group bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all cursor-pointer">
+            <div key={event._id} className="group bg-zinc-950 border border-emerald-500/20 rounded-2xl overflow-hidden hover:border-emerald-500/60 hover:shadow-xl hover:shadow-emerald-950/40 transition-all cursor-pointer">
               <div className="relative">
                 <div 
-                  className="h-48 w-full bg-zinc-800 bg-cover bg-center group-hover:scale-105 transition-transform duration-500"
+                  className="h-48 w-full bg-zinc-900 bg-cover bg-center group-hover:scale-105 transition-transform duration-500"
                   style={{ backgroundImage: `url(${image})` }}
                 />
                 {/* Save button */}
@@ -167,8 +167,8 @@ export default function EventsPage() {
                   title={savedEventIds.has(event._id) ? 'Unsave event' : 'Save event'}
                   className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all shadow-lg
                     ${savedEventIds.has(event._id)
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-black/40 text-white/70 hover:bg-black/60 hover:text-white'
+                      ? 'bg-red-600 text-white shadow-red-950/50'
+                      : 'bg-black/60 text-white/80 border border-emerald-500/30 hover:bg-red-600 hover:text-white hover:border-red-600'
                     }`}
                 >
                   {savedEventIds.has(event._id)
@@ -177,32 +177,32 @@ export default function EventsPage() {
                   }
                 </button>
               </div>
-              <div className="p-6 relative bg-zinc-900/50">
-                <div className="absolute top-0 right-6 -translate-y-1/2 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+              <div className="p-6 relative bg-zinc-950">
+                <div className="absolute top-0 right-6 -translate-y-1/2 bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg shadow-red-950/60 border border-emerald-500/30">
                   {price}
                 </div>
                 <h3 className="text-xl font-bold text-white mb-1">{event.title}</h3>
                 <button 
                   onClick={() => event.performer && setSelectedPerformer(event.performer)}
-                  className="text-indigo-400 text-sm font-medium mb-4 hover:underline text-left"
+                  className="text-red-400 text-sm font-medium mb-4 hover:text-red-300 hover:underline text-left"
                 >
                   {performerName}
                 </button>
                 
                 <div className="space-y-2 text-sm text-zinc-400">
                   <div className="flex items-center">
-                    <MapPin size={16} className="mr-2 text-zinc-500" />
+                    <MapPin size={16} className="mr-2 text-emerald-400" />
                     <span>{venueName} <span className="text-zinc-600 px-1">•</span> {location}</span>
                   </div>
                   <div className="flex items-center">
-                    <Clock size={16} className="mr-2 text-zinc-500" />
+                    <Clock size={16} className="mr-2 text-emerald-400" />
                     {formatTime(event.date, event.time)}
                   </div>
                 </div>
                 
                 <Button 
                   onClick={() => router.push(`/events/${event._id}`)}
-                  className="w-full mt-6 bg-zinc-800 hover:bg-indigo-600 text-white transition-colors"
+                  className="w-full mt-6 bg-zinc-900 border border-emerald-500/30 hover:bg-red-600 hover:border-red-600 text-white font-semibold transition-all hover:shadow-[0_0_15px_rgba(220,38,38,0.4)]"
                 >
                   View Details
                 </Button>

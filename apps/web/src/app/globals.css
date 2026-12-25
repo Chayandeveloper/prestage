@@ -4,12 +4,132 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  /*
+   * Refined 60 / 30 / 10 Brand Theme (calm, editorial, high-contrast)
+   * 60% Primary Calm Canvas : #E6D5BD (Warm Cream)
+   * 30% Structural Contrast : #101010 (Obsidian Black)
+   * 10% Signature Accent    : #D5360C (Burnt Vermilion)
+   */
+
+  --color-brand-primary: #D5360C;
+  --color-brand-cream: #E6D5BD;
+  --color-brand-black: #101010;
+  --color-brand-neon: #E6D5BD;
+  --color-brand-emerald: #D5360C;
+  --color-brand-green: #E6D5BD;
+  --color-brand-glow: #E6D5BD;
+
+  /* Remap indigo -> #D5360C Burnt Vermilion scale */
+  --color-indigo-50: #fdf3ef;
+  --color-indigo-100: #fae2d9;
+  --color-indigo-200: #f3c1ae;
+  --color-indigo-300: #e99473;
+  --color-indigo-400: #de5f33;
+  --color-indigo-500: #D5360C;
+  --color-indigo-600: #b92d09;
+  --color-indigo-700: #992407;
+  --color-indigo-800: #7c1f09;
+  --color-indigo-900: #661c0b;
+  --color-indigo-950: #380d03;
+
+  /* Remap red -> #D5360C Burnt Vermilion scale */
+  --color-red-50: #fdf3ef;
+  --color-red-100: #fae2d9;
+  --color-red-200: #f3c1ae;
+  --color-red-300: #e99473;
+  --color-red-400: #de5f33;
+  --color-red-500: #D5360C;
+  --color-red-600: #b92d09;
+  --color-red-700: #992407;
+  --color-red-800: #7c1f09;
+  --color-red-900: #661c0b;
+  --color-red-950: #380d03;
+
+  /* Remap pink & rose -> #D5360C warm vermilion accent scale */
+  --color-pink-50: #fdf3ef;
+  --color-pink-100: #fae2d9;
+  --color-pink-200: #f3c1ae;
+  --color-pink-300: #e99473;
+  --color-pink-400: #de5f33;
+  --color-pink-500: #D5360C;
+  --color-pink-600: #b92d09;
+  --color-pink-700: #992407;
+  --color-pink-800: #7c1f09;
+  --color-pink-900: #661c0b;
+  --color-pink-950: #380d03;
+
+  --color-rose-50: #fdf3ef;
+  --color-rose-100: #fae2d9;
+  --color-rose-200: #f3c1ae;
+  --color-rose-300: #e99473;
+  --color-rose-400: #de5f33;
+  --color-rose-500: #D5360C;
+  --color-rose-600: #b92d09;
+  --color-rose-700: #992407;
+  --color-rose-800: #7c1f09;
+  --color-rose-900: #661c0b;
+  --color-rose-950: #380d03;
+
+  /* Remap purple & violet -> #101010 obsidian & #E6D5BD cream tonal scale */
+  --color-purple-50: #f7f1e7;
+  --color-purple-100: #efe4d3;
+  --color-purple-200: #E6D5BD;
+  --color-purple-300: #d5bf9f;
+  --color-purple-400: #b99f7d;
+  --color-purple-500: #D5360C;
+  --color-purple-600: #b92d09;
+  --color-purple-700: #7c1f09;
+  --color-purple-800: #2b2420;
+  --color-purple-900: #1b1715;
+  --color-purple-950: #101010;
+
+  --color-violet-50: #f7f1e7;
+  --color-violet-100: #efe4d3;
+  --color-violet-200: #E6D5BD;
+  --color-violet-300: #d5bf9f;
+  --color-violet-400: #b99f7d;
+  --color-violet-500: #D5360C;
+  --color-violet-600: #b92d09;
+  --color-violet-700: #7c1f09;
+  --color-violet-800: #2b2420;
+  --color-violet-900: #1b1715;
+  --color-violet-950: #101010;
+
+  /* Remap emerald & green -> #E6D5BD warm cream & #101010 accent scale */
+  --color-emerald-50: #faf5ed;
+  --color-emerald-100: #f2e7d7;
+  --color-emerald-200: #E6D5BD;
+  --color-emerald-300: #dcc5a5;
+  --color-emerald-400: #D5360C;
+  --color-emerald-500: #D5360C;
+  --color-emerald-600: #b92d09;
+  --color-emerald-700: #7c1f09;
+  --color-emerald-800: #3d342b;
+  --color-emerald-900: #221d19;
+  --color-emerald-950: #101010;
+
+  --color-green-50: #faf5ed;
+  --color-green-100: #f2e7d7;
+  --color-green-200: #E6D5BD;
+  --color-green-300: #dcc5a5;
+  --color-green-400: #D5360C;
+  --color-green-500: #D5360C;
+  --color-green-600: #b92d09;
+  --color-green-700: #7c1f09;
+  --color-green-800: #3d342b;
+  --color-green-900: #221d19;
+  --color-green-950: #101010;
+}
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta), sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-jakarta), sans-serif;
+  --font-outfit: var(--font-jakarta);
+  --font-syne: var(--font-jakarta);
+  --font-jakarta: var(--font-jakarta);
+  --color-background: var(--background);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,84 +168,258 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
+:root,
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #E6D5BD;
+  --foreground: #101010;
+  --card: #F3E8D8;
+  --card-foreground: #101010;
+  --popover: #F3E8D8;
+  --popover-foreground: #101010;
+  --primary: #D5360C;
+  --primary-foreground: #E6D5BD;
+  --secondary: #101010;
+  --secondary-foreground: #E6D5BD;
+  --muted: #d8c3a5;
+  --muted-foreground: #3a3128;
+  --accent: #D5360C;
+  --accent-foreground: #E6D5BD;
+  --destructive: #D5360C;
+  --border: rgba(16, 16, 16, 0.16);
+  --input: rgba(16, 16, 16, 0.16);
+  --ring: #D5360C;
+  --chart-1: #D5360C;
+  --chart-2: #101010;
+  --chart-3: #8c2308;
+  --chart-4: #b99f7d;
+  --chart-5: #3a3128;
+  --radius: 0.625rem;
+  --sidebar: #101010;
+  --sidebar-foreground: #E6D5BD;
+  --sidebar-primary: #D5360C;
+  --sidebar-primary-foreground: #E6D5BD;
+  --sidebar-accent: #1d1d1d;
+  --sidebar-accent-foreground: #E6D5BD;
+  --sidebar-border: rgba(230, 213, 189, 0.14);
+  --sidebar-ring: #D5360C;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
+
   html {
-    @apply font-sans;
+    font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: 0.08em;
+    background-color: #E6D5BD;
+    color-scheme: light;
+  }
+
+  body {
+    font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: 0.08em;
+    background-color: #E6D5BD;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(213, 54, 12, 0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 45% at 90% 80%, rgba(16, 16, 16, 0.05) 0%, transparent 55%),
+      linear-gradient(180deg, #EDE0CC 0%, #E6D5BD 55%, #DECAA9 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: cover;
+    color: #101010;
+    min-height: 100vh;
+  }
+
+  /* Headings */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-jakarta), sans-serif;
+    letter-spacing: 0.14em;
+  }
+
+  /* Interactive Elements */
+  button, [role="button"], input, textarea, select, label, th {
+    font-family: var(--font-jakarta), sans-serif;
+    letter-spacing: 0.10em;
+  }
+
+  p, span, li, a {
+    letter-spacing: 0.08em;
+  }
+
+  ::selection {
+    background-color: #101010;
+    color: #E6D5BD;
+  }
+}
+
+/*
+ * Unified 60/30/10 Surface Remapping Layer
+ * 60% #E6D5BD Warm Cream Canvas | 30% #101010 Obsidian Anchors | 10% #D5360C Accent
+ */
+@layer components {
+  :is(
+    [class*="bg-zinc-950"],
+    [class*="bg-zinc-900"],
+    [class*="bg-zinc-800"],
+    [class*="bg-black"]
+  ) {
+    --tw-bg-opacity: 1;
+    background-color: #F4EAD9 !important;
+    color: #101010 !important;
+    border-color: rgba(16, 16, 16, 0.14) !important;
+  }
+
+  /* Nested slightly deeper cream boxes for clean hierarchy */
+  :is([class*="bg-zinc-950"], [class*="bg-zinc-900"])
+    :is([class*="bg-zinc-950"], [class*="bg-zinc-900"], [class*="bg-zinc-800"]) {
+    background-color: #E6D5BD !important;
+  }
+
+  /* Make page-level white headings/text crisp #101010 on the cream canvas (beats Tailwind utility layer) */
+  main h1,
+  main h2,
+  main h3,
+  main h4,
+  main .text-white,
+  main .text-zinc-100,
+  main .text-zinc-200,
+  main .text-zinc-300 {
+    color: #101010 !important;
+  }
+
+  main .text-zinc-400,
+  main .text-zinc-500,
+  main .text-zinc-600 {
+    color: rgba(16, 16, 16, 0.72) !important;
+  }
+
+  /* Make light-shade accent labels/badges readable on the cream canvas */
+  main :is(
+    .text-emerald-100, .text-emerald-200, .text-emerald-300,
+    .text-green-100, .text-green-200, .text-green-300,
+    .text-pink-100, .text-pink-200, .text-pink-300,
+    .text-rose-100, .text-rose-200, .text-rose-300,
+    .text-indigo-100, .text-indigo-200, .text-indigo-300,
+    .text-purple-100, .text-purple-200, .text-purple-300,
+    .text-red-100, .text-red-200, .text-red-300,
+    .text-amber-100, .text-amber-200, .text-amber-300
+  ) {
+    color: #8c2308 !important;
+  }
+
+  /* Keep text readable on #D5360C & #101010 solid buttons/badges (overrides main .text-white above) */
+  main :is(
+    [class*="bg-red-"],
+    [class*="bg-indigo-"],
+    [class*="bg-pink-"],
+    [class*="bg-rose-"],
+    [class*="bg-purple-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-primary"],
+    .bg-\[\#D5360C\],
+    .bg-\[\#101010\]
+  ):not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]):not([class*="/25"]):not([class*="/30"]):not([class*="/40"]),
+  main :is(
+    [class*="bg-red-"],
+    [class*="bg-indigo-"],
+    [class*="bg-pink-"],
+    [class*="bg-rose-"],
+    [class*="bg-purple-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-primary"],
+    .bg-\[\#D5360C\],
+    .bg-\[\#101010\]
+  ):not([class*="/5"]):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]):not([class*="/25"]):not([class*="/30"]):not([class*="/40"]) :is(h1, h2, h3, h4, span, p, a, svg, .text-white) {
+    color: #F4EAD9 !important;
+  }
+
+  /* Also ensure dark obsidian sidebar/footer text stays #E6D5BD */
+  aside :is(h1, h2, h3, h4, span, a) {
+    color: #E6D5BD;
+  }
+
+  /* Keep transparent/overlay scrims usable for modals */
+  .fixed.inset-0:is([class*="bg-black"], [class*="bg-zinc-950"]) {
+    background-color: rgba(16, 16, 16, 0.72) !important;
+    color: #E6D5BD !important;
+  }
+
+  /* Keep main layout wrappers transparent so the 60% #E6D5BD canvas shines through */
+  main > div[class*="bg-black"],
+  div[class*="min-h-"][class*="bg-black"] {
+    background-color: transparent !important;
+  }
+
+  /* Text inside #F4EAD9 / #E6D5BD cards -> crisp #101010 ink */
+  :is([class*="bg-zinc-950"], [class*="bg-zinc-900"], [class*="bg-zinc-800"]) :is(
+    .text-white,
+    .text-zinc-100,
+    .text-zinc-200,
+    .text-zinc-300
+  ) {
+    color: #101010 !important;
+  }
+
+  :is([class*="bg-zinc-950"], [class*="bg-zinc-900"], [class*="bg-zinc-800"]) :is(
+    .text-zinc-400,
+    .text-zinc-500,
+    .text-zinc-600
+  ) {
+    color: rgba(16, 16, 16, 0.68) !important;
+  }
+
+  /* Keep text readable on #D5360C & #101010 solid buttons/badges */
+  :is(
+    [class*="bg-red-"],
+    [class*="bg-indigo-"],
+    [class*="bg-pink-"],
+    [class*="bg-rose-"],
+    [class*="bg-purple-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-primary"]
+  ):not([class*="/10"]):not([class*="/15"]):not([class*="/20"]):not([class*="/25"]) {
+    color: #F4EAD9 !important;
+  }
+
+  /* Primary solid buttons with dark text overrides stay readable */
+  button[class*="bg-white"],
+  a[class*="bg-white"] {
+    background-color: #101010 !important;
+    color: #E6D5BD !important;
+  }
+
+  button[class*="bg-white"]:hover,
+  a[class*="bg-white"]:hover {
+    background-color: #D5360C !important;
+    color: #F4EAD9 !important;
+  }
+
+  /* Ensure dark obsidian surfaces always keep cream text */
+  .bg-\[\#101010\],
+  aside[class*="bg-[#101010]"] {
+    color: #E6D5BD;
+  }
+
+  /* Inputs & selects inside cream surfaces */
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    color: #101010;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgba(16, 16, 16, 0.48) !important;
+  }
+
+  /* Clean hairline borders */
+  :is([class*="border-zinc-800"], [class*="border-zinc-700"], [class*="border-white/"]) {
+    border-color: rgba(16, 16, 16, 0.14) !important;
   }
 }
 
@@ -138,6 +432,24 @@
     scrollbar-width: none;
   }
 
+  /* Custom #E6D5BD / #101010 / #D5360C Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #E6D5BD;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #101010;
+    border-radius: 4px;
+    border: 1px solid #E6D5BD;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #D5360C;
+    border-color: #101010;
+  }
+
   @keyframes soundwave {
     0%, 100% { height: 6px; }
     50% { height: 26px; }
@@ -145,7 +457,7 @@
 
   @keyframes pulse-slow {
     0%, 100% { opacity: 0.35; transform: scale(1); }
-    50% { opacity: 0.65; transform: scale(1.04); }
+    50% { opacity: 0.75; transform: scale(1.05); }
   }
 
   .animate-soundwave {
@@ -154,5 +466,70 @@
 
   .animate-pulse-slow {
     animation: pulse-slow 8s ease-in-out infinite;
+  }
+
+  /* Theme Visual Helpers & Glows */
+  .glow-green,
+  .glow-red,
+  .glow-neon {
+    box-shadow: 0 12px 30px rgba(16, 16, 16, 0.25);
+  }
+  .glow-green-sm,
+  .glow-red-sm {
+    box-shadow: 0 6px 16px rgba(16, 16, 16, 0.18);
+  }
+  .border-glow-green {
+    border-color: #101010;
+    box-shadow: 0 8px 20px rgba(16, 16, 16, 0.18);
+  }
+  .card-geforce {
+    background-color: #E6D5BD;
+    color: #101010;
+    border: 1px solid rgba(16, 16, 16, 0.2);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card-geforce:hover {
+    border-color: #101010;
+    box-shadow: 0 10px 26px rgba(16, 16, 16, 0.22);
+  }
+
+  /* Tracking overrides */
+  .tracking-tight, .tracking-tighter {
+    letter-spacing: 0.08em !important;
+  }
+  .tracking-normal {
+    letter-spacing: 0.10em !important;
+  }
+  .tracking-wide {
+    letter-spacing: 0.14em !important;
+  }
+  .tracking-wider, .tracking-widest {
+    letter-spacing: 0.18em !important;
+  }
+
+  .font-jakarta {
+    font-family: var(--font-jakarta), sans-serif;
+    letter-spacing: 0.14em;
+  }
+  .font-outfit {
+    font-family: var(--font-outfit), sans-serif;
+    letter-spacing: 0.12em;
+  }
+  .font-syne {
+    font-family: var(--font-syne), sans-serif;
+    letter-spacing: 0.14em;
+  }
+
+  .gap-letters-subtle {
+    letter-spacing: 0.04em;
+  }
+  .gap-letters-balanced {
+    letter-spacing: 0.08em;
+  }
+  .gap-letters-wide {
+    letter-spacing: 0.14em;
+  }
+  .gap-letters-ultra {
+    letter-spacing: 0.22em;
   }
 }
